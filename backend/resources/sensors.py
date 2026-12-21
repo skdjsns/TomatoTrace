@@ -83,7 +83,12 @@ class SensorSeriesResource(Resource):
             raise ApiError(422, "validation_error", "start and end are required") from exc
         if end <= start:
             raise ApiError(422, "validation_error", "end must be later than start")
-        limit = min(max(int(request.args.get("limit", "200")), 1), 500)
+        try:
+            limit = int(request.args.get("limit", "200"))
+        except ValueError as exc:
+            raise ApiError(422, "validation_error", "limit must be an integer") from exc
+        if not 1 <= limit <= 500:
+            raise ApiError(422, "validation_error", "limit must be between 1 and 500")
 
         with get_connection(
             current_app.config["DATABASE_URL"],

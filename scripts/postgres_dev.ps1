@@ -1,6 +1,6 @@
 param([ValidateSet('Start','Stop','Status')][string]$Action='Start',
-      [string]$DataRoot=(Join-Path $env:LOCALAPPDATA 'TomatoTrace-BIO3514-v120'),
-      [int]$Port=55437, [string]$PgBin='C:\Program Files\PostgreSQL\18\bin')
+      [string]$DataRoot=(Join-Path $env:LOCALAPPDATA 'TomatoTrace-BIO3514-v130'),
+      [int]$Port=55438, [string]$PgBin='C:\Program Files\PostgreSQL\18\bin')
 $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath($DataRoot)
 $data=Join-Path $root 'postgres'
@@ -18,7 +18,7 @@ if(!(Test-Path -LiteralPath (Join-Path $data 'PG_VERSION'))){
     [IO.File]::WriteAllText($file,$env:PGPASSWORD)
     & (Join-Path $PgBin 'initdb.exe') -D $data -U tomato_dev --auth=scram-sha-256 --encoding=UTF8 --locale=C "--pwfile=$file"
     if($LASTEXITCODE){throw 'initdb failed; do not reuse an incomplete cluster.'}
-    [IO.File]::WriteAllText($marker,'TomatoTrace v1.2.0')
+    [IO.File]::WriteAllText($marker,'TomatoTrace v1.3.0')
   } finally { if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file} }
 }
 & $ctl -D $data status | Out-Null

@@ -18,7 +18,7 @@ from backend.resources.events import AgronomicEventResource
 from backend.resources.evidence import SessionEvidenceResource
 from backend.resources.greenhouses import GreenhouseListResource
 from backend.resources.images import ImageContentResource, ImageListResource
-from backend.resources.imports import ImportBatchResource
+from backend.resources.imports import ImportBatchResource, ImportListResource
 from backend.resources.knowledge import KnowledgeSearchResource
 from backend.resources.sensors import SensorSeriesResource, SensorSummaryResource
 from backend.resources.system import ReadinessResource
@@ -75,6 +75,7 @@ def create_app(
         raise RuntimeError("DATABASE_URL is required")
 
     api = TomatoTraceApi(app)
+    api.add_resource(ImportListResource, "/api/v1/imports")
     api.add_resource(LoginResource, "/api/v1/auth/login")
     api.add_resource(GreenhouseListResource, "/api/v1/greenhouses")
     api.add_resource(

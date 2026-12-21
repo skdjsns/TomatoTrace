@@ -7,7 +7,7 @@ from backend.app import create_app
 
 DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
-    "postgresql://tomato_dev@127.0.0.1:55437/tomato_trace_test",
+    "postgresql://tomato_dev@127.0.0.1:55438/tomato_trace_test",
 )
 
 

@@ -9,7 +9,7 @@ import pytest
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
-    "postgresql://tomato_dev@127.0.0.1:55437/tomato_trace_test",
+    "postgresql://tomato_dev@127.0.0.1:55438/tomato_trace_test",
 )
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "data" / "mock" / "shared_v1"
 

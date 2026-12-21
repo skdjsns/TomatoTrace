@@ -32,7 +32,7 @@ def test_report_describes_actual_retrieval_scores() -> None:
 
 def test_source_readme_identifies_release_tag() -> None:
     readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "v1.2.0-bio3514" in readme
+    assert "v1.3.0-bio3514" in readme
 
 
 def test_source_readme_uses_portable_paths() -> None:

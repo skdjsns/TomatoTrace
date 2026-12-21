@@ -16,6 +16,41 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/zones/zone-west-south/sensor-summary?start=2026-10-29T12%3A00%3A00%2B08%3A00&end=2026-10-29T15%3A00%3A00%2B08%3A00",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/zones/zone-east-south/sensor-summary?start=2026-10-19T00%3A00%3A00%2B08%3A00&end=2026-11-01T23%3A55%3A00%2B08%3A00",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/imports?page=1&page_size=10",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/imports/{id}",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/imports?page=1&page_size=10&status=failed",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/imports?page=1&page_size=10&status=completed",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/imports/{id}",
+    "status": 200
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/images?page=1&page_size=12&source_type=public&label=yellow",
     "status": 200
   },

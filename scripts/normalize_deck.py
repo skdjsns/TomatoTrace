@@ -13,9 +13,7 @@ with zipfile.ZipFile(p) as src,zipfile.ZipFile(stream,'w',compression=zipfile.ZI
      root.remove(ch)
    raw=ET.tostring(root,encoding='utf-8',xml_declaration=True)
   if n=='ppt/charts/chart1.xml' and b'multiLvlStrRef' in raw:
-   assert raw.count(b'<c:lvl>')==1
+   assert raw.count(b'<c:lvl>') == raw.count(b'<c:multiLvlStrRef>')
    raw=raw.replace(b'multiLvlStrRef',b'strRef').replace(b'multiLvlStrCache',b'strCache').replace(b'<c:lvl>',b'').replace(b'</c:lvl>',b'')
   dst.writestr(n,raw)
 p.write_bytes(stream.getvalue());print('Removed only dangling master declarations.')
-
-

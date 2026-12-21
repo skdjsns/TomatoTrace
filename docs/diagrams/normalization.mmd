@@ -1,0 +1,11 @@
+flowchart LR
+    R["拆分前：读数宽表<br/>设备号、时间、读数、质量标记<br/>指标、单位、所属分区<br/><br/>设备属性随每次采样重复"]
+    R -->|"按设备号提取"| D["device · 24 台设备<br/>主键 id<br/>指标、单位、所属分区"]
+    R -->|"保留采样事实"| S["sensor_reading · 96,768 行<br/>业务键：设备号＋时间<br/>读数、质量标记"]
+    D -->|"1 对多"| S
+    classDef old fill:#f8eee3,color:#653713,stroke:#ac7445,stroke-width:1.5px;
+    classDef main fill:#19382a,color:#ffffff,stroke:#19382a;
+    classDef row fill:#eff4e9,color:#19382a,stroke:#628266,stroke-width:1.5px;
+    class R old;
+    class D main;
+    class S row;

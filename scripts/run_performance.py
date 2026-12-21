@@ -43,8 +43,9 @@ def main() -> None:
                 "",
             ]
         )
-    output = PROJECT_ROOT / "docs" / "eval" / "performance.md"
-    output.write_text("\n".join(sections), encoding="utf-8")
+    output = Path("local-explain.md")
+    with output.open("x", encoding="utf-8") as fp:
+        fp.write("\n".join(sections))
     print(f"Wrote {output}")
 
 

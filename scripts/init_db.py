@@ -38,7 +38,7 @@ def main() -> None:
 
     print(
         f"Database initialized: fixture_duplicate={sensor_import.duplicate}, "
-        f"images_inserted={image_count}"
+        f"images_inserted={image_count}, batch_id={sensor_import.batch_id}"
     )
 
 

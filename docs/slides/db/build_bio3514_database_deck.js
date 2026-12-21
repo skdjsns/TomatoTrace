@@ -261,7 +261,7 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
     fontSize: 20,
     color: "D7DED0",
   });
-  addText(slide, "PostgreSQL 18.6 · 19 HTTP operations · 10 SQL queries", 0.8, 3.92, 6.0, 0.42, {
+  addText(slide, "PostgreSQL 18.6 · 20 HTTP operations · 10 SQL queries", 0.8, 3.92, 6.0, 0.42, {
     fontSize: 14,
     color: C.olive,
   });
@@ -295,7 +295,7 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
   addCard(slide, 4.85, 1.65, 7.75, 2.82, C.paper);
   addSectionLabel(slide, "六个核心业务问题", 5.12, 1.88, C.forest);
   const questions = [
-    ["B1", "分区指标均值是多少？"],
+    ["B1", "14 天分区均值是多少？"],
     ["B2", "指定时间窗如何变化？"],
     ["B3", "最新图像与观察？"],
     ["B4", "建议用了哪些证据？"],
@@ -358,54 +358,26 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
 // 5. Normalization
 {
  const slide=pptx.addSlide('DB_CONTENT');
- addTitle(slide,'核心关系满足第三范式（3NF）','按本项目声明的依赖，以下各决定因素都是候选键。');
+ addTitle(slide,'核心关系满足第三范式（3NF）','设备号决定设备属性；设备号与时间共同决定一次采样。');
+ slide.addImage({path:path.join(ASSETS,'normalization.png'),x:.75,y:1.70,w:11.78,h:2.28});
  const data=[['关系表','候选键','由完整键决定的属性（节选）'],['zone','greenhouse_id, zone_code','name, crop_stage, source_type'],['device','zone_id, device_code','metric, unit, status'],['sensor_reading','device_id, observed_at','value, quality_flag, source_type'],['knowledge_chunk','document_id, chunk_index','section, content, search_tokens']];
- slide.addTable(data.map((row,i)=>row.map(t=>({text:t,options:{bold:i===0,fill:i===0?C.forest:(i%2?C.fog:C.paper),color:i===0?C.white:C.ink,fontFace:i===0?FONT_CN:FONT_LATIN}}))),{x:.74,y:1.79,w:11.82,h:3.26,colW:[2.68,4.5,4.64],rowH:.65,margin:[.06,.12,.06,.12],fontSize:16,border:{type:'solid',color:C.line,pt:.65},valign:'middle',autoPage:false});
- addText(slide,'读数表只存设备编号，不重复保存指标与单位。',.80,5.36,11.65,.42,{fontSize:20,bold:true,color:C.forest});
- addText(slide,'证据账本另存当时使用的 JSONB 快照，纠错时追加新版本，保留原始依据。',.80,5.99,11.6,.46,{fontSize:16});
-  slide.addNotes("第三范式要求对每一个非平凡函数依赖，决定因素是超键，或者右侧属性是主属性。以读数为例，设备号本身不能确定某次湿度，还需要观测时间。组合起来就能确定读数和质量标记。指标、单位保存在设备表，不需要在九万多行中反复维护。证据里的 JSONB 是有意保存的历史快照：它要回答的是当时看到了什么，而不是今天的值。");
+ slide.addTable(data.map((row,i)=>row.map(t=>({text:t,options:{bold:i===0,fill:i===0?C.forest:(i%2?C.fog:C.paper),color:i===0?C.white:C.ink,fontFace:i===0?FONT_CN:FONT_LATIN}}))),{x:.76,y:4.22,w:11.8,h:2.12,colW:[2.75,4.45,4.6],rowH:.42,margin:[.02,.12,.02,.12],fontSize:15,border:{type:'solid',color:C.line,pt:.65},valign:'middle',autoPage:false});
+ addFooterNote(slide,'拆分后，通过非空外键关联设备。设备单位只维护一次，不随同一设备的 4,032 条读数重复存储。');
+  slide.addNotes("假设把单位和指标直接放在读数表里，一台设备采样四千零三十二次，就要重复这两项信息四千零三十二次。设备号本身就决定单位，不需要时间，所以这里有部分依赖。我们把这些属性拆到设备表，读数表用设备号和时间标识一次采样。通过非空外键可以把两张表连回去。表中列出的函数依赖以候选键为决定因素，在声明的业务规则下符合第三范式。");
 }
 
 
-// 6. Import and evolution
+// 6. Imports
 {
-  const slide = pptx.addSlide("DB_CONTENT");
-  addTitle(slide, "导入、来源版本与模式演进", "写入前核对六个输入文件的长度与摘要，清单相同时复用已有批次。");
-  const steps = [
-    ["1", "读取", "manifest + SHA-256"],
-    ["2", "解析", "字段映射与类型"],
-    ["3", "校验", "唯一键与业务范围"],
-    ["4", "写入", "事务与冲突处理"],
-    ["5", "报告", "输入、成功与重复"],
-  ];
-  steps.forEach((step, index) => {
-    addProcessStep(slide, step[0], step[1], step[2], 0.72 + index * 2.46, 1.72, 2.2);
-    if (index < steps.length - 1) {
-      slide.addShape(pptx.ShapeType.line, {
-        x: 2.94 + index * 2.46,
-        y: 2.32,
-        w: 0.2,
-        h: 0,
-        line: { color: C.sage, width: 1.4, endArrowType: "triangle" },
-      });
-    }
-  });
-  addCard(slide, 0.75, 3.55, 5.75, 2.2, C.fog);
-  addSectionLabel(slide, "幂等与失败策略", 1.02, 3.82, C.forest);
-  addBulletRows(slide, [
-    "同一 snapshot 重复导入返回已有批次",
-    "摘要不一致时报告文件名并停止",
-    "事务失败则回滚，修正后可重试",
-  ], 1.02, 4.26, 4.95, 0.48);
-  addCard(slide, 6.78, 3.55, 5.72, 2.2, C.paper);
-  addSectionLabel(slide, "模式演进", 7.05, 3.82, C.amber);
-  addBulletRows(slide, [
-    "迁移 001–008 可从空库顺序重建",
-    "证据版本以 (session_id, audit_version) 唯一",
-    "旧事件与旧证据保留，不把历史数据改写为当前状态",
-  ], 7.05, 4.26, 4.9, 0.48);
-  addFooterNote(slide, "原始快照、人工整理数据与派生结果保持可区分；来源不可用时仍能重建核心功能。");
-  slide.addNotes("重复导入时，系统先对照清单文件名和摘要。实测第二次初始化识别到了原批次，新增图片数为零。八次迁移中，第六次限制纠错分支，第八次把会话、证据和申请的分区一致性落实成复合外键。");
+ const slide=pptx.addSlide('DB_CONTENT');
+ addTitle(slide,'如何核对一次数据导入？','同一份清单重复导入时直接复用原批次。管理员按文件名、来源或状态筛选。');
+ slide.addImage({path:path.join(ASSETS,'batch.png'),x:.7,y:1.77,w:7.62,h:4.445});
+ addText(slide,'96,842 行输入',8.62,1.93,3.82,.54,{fontSize:23,bold:true,color:C.forest});
+ addText(slide,'96,768 条传感器读数，另有 74 条设备、空间和农事记录。',8.62,2.62,3.78,.96,{fontSize:16});
+ addText(slide,'可追溯、可重放',8.62,3.98,3.78,.46,{fontSize:20,bold:true,color:C.forest});
+ addText(slide,'逐个核对 6 个文件的摘要。迁移 006 限制纠错分支，008 检查证据分区。',8.62,4.61,3.77,1.22,{fontSize:16});
+ addFooterNote(slide,'8 条纠错包含在 40 条农事记录中。40 张公共图片由另一条导入流程处理。');
+ slide.addNotes("进入数据治理后，管理员不用手输编号，页面会打开最新批次。这里输入九万六千八百四十二行，新增读数少七十四行。这七十四行是温室、分区、设备、相机与农事记录，不是失败行。清单摘要防止同一快照被重复计数。");
 }
 
 // 7. Q1: exact zone filter and window
@@ -510,55 +482,46 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
   addCard(slide, 8.49, 4.15, 4.0, 1.35, C.fog);
   addText(slide, "其他客户端", 8.76, 4.37, 1.4, 0.3, { fontSize: 17, bold: true, color: C.forest });
   addText(slide, "助手调用 API，导入脚本走维护连接", 8.76, 4.82, 3.35, 0.36, { fontSize: BODY });
-  addText(slide, "19 个 HTTP 操作", 0.85, 6.38, 2.4, 0.32, { fontSize: BODY, bold: true, color: C.forest });
+  addText(slide, "20 个 HTTP 操作", 0.85, 6.38, 2.4, 0.32, { fontSize: BODY, bold: true, color: C.forest });
   addText(slide, "JWT 三角色", 4.85, 6.38, 2.2, 0.32, { fontSize: BODY, bold: true, color: C.forest });
   addText(slide, "分页 · 稳定排序 · 双筛选", 8.1, 6.38, 4.1, 0.32, { fontSize: BODY, bold: true, color: C.forest });
   addFooterNote(slide, "Nginx 转发请求。Flask 通过 psycopg 发送参数化 SQL，PostgreSQL 执行查询。");
   slide.addNotes("前端由 React 和 Vite 构建，浏览器访问 Nginx。它将 API 路径原样转发给 Waitress 承载的 Flask 服务。Flask 负责角色检查与输入校验，通过 psycopg 发出参数化 SQL。数据库执行查询，并在并发访问时保证约束与事务。离线导入脚本是另一条维护路径。");
 }
 
-// 10. UI and end-to-end flow
+// 10. Sensor windows
 {
-  const slide = pptx.addSlide("DB_CONTENT");
-  addTitle(slide, "页面如何落到数据库", "筛选条件、详情、写入与错误状态都由 API 和数据库结果驱动");
-  addPreparedImage(slide, "window.png", 0.72, 2.10, 6.2, 3.617);
-  addCard(slide, 7.18, 1.62, 5.32, 4.8, C.fog);
-  addSectionLabel(slide, "四类业务页面", 7.46, 1.92, C.forest);
-  addBulletRows(slide, [
-    "图像库：按来源和标签组合筛选",
-    "详情页：查看图像来源与许可",
-    "统计页：核对趋势、均值与缺测",
-    "维护页：查批次、审批申请和纠错",
-  ], 7.46, 2.36, 4.62, 0.76);
-  addFooterNote(slide, "两天共 576 条，分两次请求读取，避免单次 500 条上限截断曲线。");
-  slide.addNotes("左侧是实际页面。接口每次最多返回五百条，两天数据有五百七十六条，我们把曲线分两次按日读取，并让旁边的统计栏采用相同窗口。这样窗口末尾的七十六条就不会丢失。对象详情可以从图像列表进入，另有操作审批和导入批次查询页面。");
+ const slide=pptx.addSlide('DB_CONTENT');
+ addTitle(slide,'离群值在图上可见，但不计入均值','西棚南区空气温度，2026 年 10 月 29 日 12:00–15:00，按北京时间每 5 分钟采样。');
+ slide.addImage({path:path.join(ASSETS,'window.png'),x:.70,y:1.70,w:8.02,h:4.679});
+ addText(slide,'13 / 37',9.05,1.97,3.21,.68,{fontSize:35,bold:true,color:C.forest});
+ addText(slide,'有效采样点 / 全部时点',9.08,2.77,3.32,.45,{fontSize:16});
+ addText(slide,'29.295 °C',9.05,3.55,3.36,.71,{fontSize:32,bold:true,color:C.forest});
+ addText(slide,'仅统计 13 个有效点。另有 24 个离群点，可筛选原始记录逐条查看。',9.08,4.47,3.24,1.34,{fontSize:16});
+ addFooterNote(slide,'缺测与离线保留为空。选择全部 14 天时按天请求，避免单次 500 条上限截断曲线。');
+ slide.addNotes("图上是自定义的三小时窗口。三十七个采样点中，有二十四个离群点，页面用红色保留它们，均值只采用另外十三个有效点。用户可以打开仅看异常，核对每一条记录。选择十四天时，前端会分段读取，避免单次五百条上限截断数据。");
 }
 
 // 11. Verification and performance
 {
   const slide = pptx.addSlide("DB_CONTENT");
-  addTitle(slide, "正确性与性能证据", "真实测试、执行计划、分页边界、事务回滚与恢复核对");
-  addMetric(slide, 0.75, 1.62, 2.8, "90", "Python 测试通过");
-  addMetric(slide, 3.78, 1.62, 2.8, "9", "前端测试通过");
-  addMetric(slide, 6.81, 1.62, 2.8, "19", "HTTP 操作");
+  addTitle(slide, "复合索引对两条查询的影响", "在 96,768 行临时副本上，比较建立设备号与采样时间复合索引前后的执行时间。");
+  addMetric(slide, 0.75, 1.62, 2.8, "95", "Python 测试通过");
+  addMetric(slide, 3.78, 1.62, 2.8, "13", "前端测试通过");
+  addMetric(slide, 6.81, 1.62, 2.8, "20", "HTTP 操作");
   addMetric(slide, 9.84, 1.62, 2.8, "1/1", "live E2E 通过");
   slide.addChart(
     pptx.ChartType.bar,
-    [{
-      name: "执行时间",
-      labels: ["传感器窗口聚合", "质量汇总"],
-      values: [4.325, 20.893],
-    }],
-    {
-      x: 0.82,
-      y: 3.15,
-      w: 5.95,
-      h: 2.55,
+    [
+      {name:'无索引',labels:['Q1 指标聚合','Q2 湿度序列'],values:[10.219,9.256]},
+      {name:'复合索引',labels:['Q1 指标聚合','Q2 湿度序列'],values:[1.538,0.143]}
+    ],
+    { x:.70,y:3.03,w:6.60,h:3.28,
       barDir: "bar",
-      chartColors: [C.olive],
-      showLegend: false,
+      chartColors: ["927355","246748"],
+      showLegend: true, legendPos:"b", legendFontFace:FONT_CN, legendFontSize:12, valAxisMaxVal:12,
       showTitle: true,
-      title: "EXPLAIN (ANALYZE, BUFFERS) · ms",
+      title: "Execution time · median (ms)",
       titleFontFace: FONT_LATIN,
       titleFontSize: 14,
       titleColor: C.ink,
@@ -569,22 +532,18 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
       dataLabelFontSize: 10,
       catAxisLabelFontFace: FONT_CN,
       valAxisLabelFontFace: FONT_LATIN,
-      catAxisLabelFontSize: 10,
+      catAxisLabelFontSize: 12,
       valAxisLabelFontSize: 9.5,
       valGridLine: { color: "DDE2D8", size: 0.5 },
       catGridLine: { style: "none" },
     },
   );
-  addCard(slide, 7.05, 3.15, 5.45, 2.65, C.fog);
-  addSectionLabel(slide, "验证覆盖", 7.35, 3.45, C.forest);
-  addBulletRows(slide, [
-    "重复时间戳、图像哈希和导入快照被唯一约束处理",
-    "NULL、0、缺测、离线和冲突保持不同语义",
-    "重复审批幂等；非法状态与跨区纠错被拒绝",
-    "备份恢复后核心行数与代表性查询一致",
-  ], 7.35, 3.92, 4.75, 0.44);
-  addFooterNote(slide, "柱图来自 11 月留存的执行计划，单位为毫秒。联调单独运行，不重复计入 90 项测试。");
-  slide.addNotes("这次有九十项 Python 常规测试和九项前端测试通过。实时 HTTP 测试单独运行，通过了一项。左边是此前留存的两份执行计划，窗口查询只扫描目标时间段，而质量汇总需要检查全部采样记录。两者任务不同，所以不能用这两个时间直接推出索引加速倍数。恢复验证则额外核对了十条查询。");
+  addText(slide,'Q1：10.219 → 1.538 ms',7.55,3.27,4.95,.46,{fontSize:19,bold:true,color:C.forest});
+  addText(slide,'6 台设备各扫描 576 行，聚合出 6 行。',7.55,3.88,4.95,.52,{fontSize:15});
+  addText(slide,'Q2：9.256 → 0.143 ms',7.55,4.64,4.95,.46,{fontSize:19,bold:true,color:C.forest});
+  addText(slide,'单设备读出 576 行，按时间取前 50 行。',7.55,5.30,4.97,.56,{fontSize:15});
+  addFooterNote(slide,'每组预热 3 次、正式测量 15 次。两组结果一致。正式库已有等价唯一键，图中不是线上提速。');
+  slide.addNotes("用同一份临时副本，先测无索引，再测设备号加采样时间的复合索引。每组预热三次，正式测十五次取中位数。第一条查询从十点二毫秒降至一点五毫秒，第二条从九点三毫秒降至零点一四毫秒。结果摘要相同。这个对照解释现有唯一键的价值，并不表示正式库还能再提速同样的倍数。");
 }
 
 // 12. Results, limits, contribution
@@ -638,12 +597,12 @@ function addProcessStep(slide, number, title, detail, x, y, w = 2.25) {
 {
  const slide=pptx.addSlide('DB_CONTENT');
  addTitle(slide,'本机部署与现场演示','先验证数据库与接口，再演示查询、权限和纠错。无需公网服务器。');
- const steps=[['01','准备数据','安装依赖并构建前端，启动课程专用的 PostgreSQL，执行初始化脚本。'],['02','启动服务','Waitress 在 8000 端口启动 Flask。Nginx 在 8080 端口提供网页并转发接口请求。'],['03','验证操作','登录后筛选图像、创建风机申请，先验证观测员被拒，再切换管理员批准并模拟。']];
+ const steps=[['01','准备数据','安装依赖，用 check.cmd 检查环境。首次启动时自动导入课程快照。'],['02','启动服务','start.cmd 启动 PostgreSQL、Waitress 和 Nginx。stop.cmd 停止服务并保留数据库。'],['03','验证操作','登录后筛选图像、创建风机申请，先验证观测员被拒，再切换管理员批准并模拟。']];
  steps.forEach(([num,t,body],i)=>{const y=1.86+i*1.03;addText(slide,num,.81,y,.66,.47,{fontSize:18,bold:true,color:C.amber});addText(slide,t,1.52,y,2.06,.47,{fontSize:19,bold:true,color:C.forest});addText(slide,body,3.8,y-.06,8.48,.67,{fontSize:16});});
  addText(slide,'本机入口  http://127.0.0.1:8080',.80,5.25,11.75,.48,{fontSize:22,color:C.forest,bold:true});
- addText(slide,'源码：tomato-trace-source.zip     版本：v1.2.0-bio3514     固定提交号：见 RELEASE.json',.80,5.97,11.87,.48,{fontSize:15,color:C.ink});
- addFooterNote(slide,'依赖、启动和恢复命令见 README。备用演示视频时长 2 分 16 秒。');
-  slide.addNotes("现场采用原生部署。数据库、Waitress 和 Nginx 提前启动，浏览器只需访问本机的八零八零端口。复现从源码归档开始，先安装依赖并构建前端，初始化数据库后再启动服务。演示时我会以观测员和管理员依次操作同一条申请，并展示一条纠错前后的记录。");
+ addText(slide,'源码：tomato-trace-source.zip     版本：v1.3.0-bio3514     固定提交号：见 RELEASE.json',.80,5.97,11.87,.48,{fontSize:15,color:C.ink});
+ addFooterNote(slide,'Windows 原生部署已验证。Docker 仅验证数据库容器与卷持久化。备用视频时长 2 分 40 秒。');
+  slide.addNotes("在 Windows 电脑上先检查环境，双击启动脚本，健康检查通过后即可使用。停止时只关闭本项目启动的进程，并保留数据。数据库容器已经验证了重建后的持久化，其他镜像因下载超时没有完成全栈验收，所以现场使用原生模式。");
 }
 // 14. Sources
 {

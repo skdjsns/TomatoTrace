@@ -12,7 +12,7 @@ def test_container_contract():
 def test_list_inputs_and_limits_are_documented():
     spec = yaml.safe_load((ROOT / 'docs/api/openapi.yaml').read_text('utf-8'))
     for route, cols in {'greenhouses': ['q','source_type'], 'images': ['label','source_type','vision_status'],
-                        'agronomic-events': ['zone_id','event_type','status'], 'action-requests': ['zone_id','status']}.items():
+                        'agronomic-events': ['zone_id','event_type','status'], 'action-requests': ['zone_id','status'], 'imports': ['status','source_type','q']}.items():
         op = spec['paths']['/'+route]['get']
         params = {f['name']:f for f in op.get('parameters', []) if f.get('in')=='query'}
         assert {'page','page_size',*cols} <= params.keys(), route

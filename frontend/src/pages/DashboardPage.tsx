@@ -63,7 +63,7 @@ export function DashboardPage() {
       <PageHeader
         context="温室运维总览"
         title="从现场读到证据链"
-        description="先确认分区和最新环境状态，再进入图像、AI 巡检或处理队列。全部数据来自固定模拟快照。"
+        description="总览显示所选分区 14 天的有效读数均值。单次读数和自定义时间范围见传感器页。"
         actions={
           <Link className="primary-button dashboard-action" to="/assistant">
             开始 AI 巡检 <ArrowRight size={16} />
@@ -153,4 +153,3 @@ export function DashboardPage() {
     </div>
   );
 }
-

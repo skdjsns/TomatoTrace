@@ -1,12 +1,12 @@
 # 初始快照的独立恢复与复核
 
-2026-12-21 · PostgreSQL 18.6 · Windows · 版本 v1.2.0-bio3514
+2026-12-21 · PostgreSQL 18.6 · Windows · 版本 v1.3.0-bio3514
 
 归档 `database/tomato_trace.dump` 是 2026-11-03 16:46 生成的 PostgreSQL custom 备份。SHA-256：`6A5825D7156EC086C1E9BBFC456DC805EE704CA436C0F865A4E62D2EF761CEA5`。这是课程初始快照，与演示后保存的运行库不同。恢复操作没有接触原业务库。
 
 1. 在全新集群创建两个独立空库。重建库按 001–008 迁移并导入，首次图像新增 40，重复运行时识别同一个清单批次，图像新增 0。
 2. 另一个空库直接使用 `pg_restore --no-owner --no-privileges --exit-on-error` 恢复本包备份；不再初始化、不拿旧环境的演示结果填补空表。
-3. 两个数据库分别用 `python scripts/verify_snapshot.py` 在只读事务中执行十条 SQL。对象数、输出列、结果行数和记录的样本值一致。明细见 `verified-snapshot.json`。此外在第二个专用集群上验证了本包的启动、备份、空库恢复和停止脚本。
+3. 两个数据库分别用 `python scripts/verify_snapshot.py` 在只读事务中执行十条 SQL。对象数、输出列、结果行数和记录的样本值一致。明细见 `verified-snapshot.json`。原生复建、dump 独立恢复、容器初始化和保留卷重建后四份 JSON 内容一致。容器仅验证了数据库服务。
 
 | 对象 | 空库导入 | 独立恢复 |
 |---|---:|---:|

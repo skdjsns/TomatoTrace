@@ -1,67 +1,18 @@
-# PostgreSQL Query Performance Evidence
+# PostgreSQL 复合索引对照实验
 
-- PostgreSQL: 18.6
-- Dataset: 96,768 sensor readings
-- Command: `EXPLAIN (ANALYZE, BUFFERS)`
+2026-12-21。Windows 11，Intel Core i5-13500HX（14 核 20 线程），16 GiB RAM，PostgreSQL 18.6，shared_buffers 128 MB。单客户端、热缓存。对象为隔离恢复库中的 96,768 条模拟读数。执行脚本只在本会话产生临时表与索引，不修改正式表和现有约束。
 
-## Sensor window aggregation
+## 对照设计
 
-```text
-QUERY PLAN                                                                                           
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GroupAggregate  (cost=0.56..934.72 rows=1 width=72) (actual time=0.852..3.549 rows=6.00 loops=1)
-   Group Key: d.metric
-   Buffers: shared hit=101
-   ->  Nested Loop  (cost=0.56..934.33 rows=51 width=39) (actual time=0.159..2.723 rows=3456.00 loops=1)
-         Buffers: shared hit=101
-         ->  Index Scan using device_zone_id_metric_key on device d  (cost=0.15..8.17 rows=1 width=64) (actual time=0.026..0.029 rows=6.00 loops=1)
-               Index Cond: (zone_id = 'zone-east-north'::text)
-               Index Searches: 1
-               Buffers: shared hit=2
-         ->  Index Scan using sensor_reading_device_id_observed_at_key on sensor_reading sr  (cost=0.42..920.43 rows=573 width=30) (actual time=0.119..0.388 rows=576.00 loops=6)
-               Index Cond: ((device_id = d.id) AND (observed_at >= '2026-10-31 00:00:00+08'::timestamp with time zone) AND (observed_at < '2026-11-02 00:00:00+08'::timestamp with time zone))
-               Index Searches: 6
-               Buffers: shared hit=99
- Planning:
-   Buffers: shared hit=286 read=3
- Planning Time: 6.991 ms
- Execution Time: 4.325 ms
-(17 rows)
-```
+使用 `CREATE TEMP TABLE sensor_reading ... AS SELECT * FROM public.sensor_reading` 复制相同数据后 ANALYZE。临时同名表优先于 public 表。先测无索引基线，再在同一临时表上建唯一 B-tree `(device_id, observed_at)`。两组都使用原始 Q1 和 Q2，禁用自动预编译，不强制索引。每组每条查询预热 3 次，再运行 15 次 `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`。只计 Execution Time，不含客户端绘图和规划时间。比较有序结果 SHA-256，分别一致。
 
-## Sensor quality summary view
+| SQL | 无索引中位数（范围），ms | 有索引中位数（范围），ms | 耗时比 | 返回 |
+|---|---:|---:|---:|---:|
+| Q1 东棚北区 10/31 至 11/01，分指标和单位聚合 | 10.219（9.597–10.843） | 1.538（1.457–1.632） | 6.64 | 6 行 |
+| Q2 东棚北区空气湿度 10/27 至 10/29 前，升序限 50 行 | 9.256（8.619–9.950） | 0.143（0.137–0.152） | 64.73 | 50 行 |
 
-```text
-QUERY PLAN                                                                               
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- HashAggregate  (cost=1520.47..1520.48 rows=1 width=144) (actual time=20.701..20.708 rows=6.00 loops=1)
-   Group Key: d.id
-   Batches: 1  Memory Usage: 32kB
-   Buffers: shared hit=557
-   ->  Nested Loop  (cost=175.96..1509.73 rows=358 width=102) (actual time=1.987..15.242 rows=24192.00 loops=1)
-         Buffers: shared hit=557
-         ->  Nested Loop  (cost=0.29..16.34 rows=1 width=96) (actual time=0.170..0.224 rows=6.00 loops=1)
-               Buffers: shared hit=14
-               ->  Index Scan using device_zone_id_metric_key on device d  (cost=0.15..8.17 rows=1 width=96) (actual time=0.025..0.033 rows=6.00 loops=1)
-                     Index Cond: (zone_id = 'zone-east-north'::text)
-                     Index Searches: 1
-                     Buffers: shared hit=2
-               ->  Index Only Scan using zone_pkey on zone z  (cost=0.15..8.17 rows=1 width=32) (actual time=0.028..0.029 rows=1.00 loops=6)
-                     Index Cond: (id = 'zone-east-north'::text)
-                     Heap Fetches: 6
-                     Index Searches: 6
-                     Buffers: shared hit=12
-         ->  Bitmap Heap Scan on sensor_reading sr  (cost=175.67..1453.07 rows=4032 width=29) (actual time=1.377..2.102 rows=4032.00 loops=6)
-               Recheck Cond: (d.id = device_id)
-               Heap Blocks: exact=312
-               Buffers: shared hit=543
-               ->  Bitmap Index Scan on sensor_reading_device_id_observed_at_key  (cost=0.00..174.66 rows=4032 width=0) (actual time=1.359..1.359 rows=4032.00 loops=6)
-                     Index Cond: (device_id = d.id)
-                     Index Searches: 6
-                     Buffers: shared hit=231
- Planning:
-   Buffers: shared hit=403
- Planning Time: 2.972 ms
- Execution Time: 20.893 ms
-(29 rows)
-```
+基线两次都顺序读取 96,768 行，按时间保留 13,824 行再关联设备。有索引时 Q1 对 6 台设备各读 576 行，Q2 对 1 台设备读取 576 行后排序取前 50 行。两次计划均使用 Index Scan。该索引约 4.90 MiB，写入时还要维护索引。正式库已有等价唯一键，本实验仅隔离索引作用，不代表对现有系统再添加索引后的增益。先后顺序、缓存和后台任务均可能影响时间，不外推到其他数据规模。
+
+## 复查
+
+在新建的验证库中加载提交快照，设置 DATABASE_URL，运行 `python scripts/benchmark_indexes.py --hardware "CPU / RAM" --output benchmark-local.json`，输出文件名需未被占用。`index-benchmark.json` 包含 SQL、硬件、60 个正式样本、接近中位数的执行计划及结果摘要。具体数值因硬件而异。

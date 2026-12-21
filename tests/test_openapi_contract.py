@@ -15,7 +15,8 @@ def test_openapi_contains_required_operations() -> None:
         if method in {"get", "post", "put", "patch", "delete"}
     }
 
-    assert len(operations) == 19
+    assert len(operations) == 20
+    assert ("GET", "/imports") in operations
     assert ("GET", "/health") in operations
     assert ("POST", "/assistant/ask") in operations
     assert ("POST", "/vision/analyze") in operations

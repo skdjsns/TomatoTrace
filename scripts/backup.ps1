@@ -1,4 +1,4 @@
-param([string]$DatabaseUrl=$env:DATABASE_URL,[string]$OutputDir=(Join-Path $env:LOCALAPPDATA 'TomatoTrace-BIO3514-v120\backups'))
+param([string]$DatabaseUrl=$env:DATABASE_URL,[string]$OutputDir=(Join-Path $env:LOCALAPPDATA 'TomatoTrace-BIO3514-v130\backups'))
 $ErrorActionPreference='Stop'
 if(!$DatabaseUrl){throw 'Set DATABASE_URL or provide -DatabaseUrl.'}
 [void][IO.Directory]::CreateDirectory($OutputDir)
