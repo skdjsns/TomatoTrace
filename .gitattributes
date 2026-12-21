@@ -1,0 +1,11 @@
+releases/ export-ignore
+docs/video/tomato-trace-demo/node_modules/ export-ignore
+docs/video/tomato-trace-demo/.hyperframes/ export-ignore
+docs/video/tomato-trace-demo/renders/ export-ignore
+tmp/ export-ignore
+
+*.sh text eol=lf
+data/mock/shared_v1/* -text
+*.jpg binary
+*.pptx binary
+*.pdf binary

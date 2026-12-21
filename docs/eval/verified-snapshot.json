@@ -1,0 +1,154 @@
+{
+  "counts": {
+    "greenhouse": 2,
+    "zone": 4,
+    "device": 24,
+    "camera": 4,
+    "sensor_reading": 96768,
+    "image_record": 40,
+    "agronomic_event": 40,
+    "knowledge_chunk": 48,
+    "vision_run": 0,
+    "ai_session": 0,
+    "evidence_record": 0,
+    "tool_call": 0,
+    "action_request": 0,
+    "action_execution": 0,
+    "schema_migrations": 8
+  },
+  "queries": {
+    "q01": {
+      "rows": 6,
+      "columns": [
+        "metric",
+        "unit",
+        "total_readings",
+        "valid_readings",
+        "mean_value",
+        "min_value",
+        "max_value"
+      ],
+      "humidity": [
+        "air_humidity",
+        "%",
+        "576",
+        "576",
+        "73.232",
+        "59.410",
+        "80.780"
+      ]
+    },
+    "q02": {
+      "rows": 50,
+      "columns": [
+        "observed_at",
+        "humidity_percent",
+        "quality_flag"
+      ],
+      "first": [
+        "2026-10-27 00:00:00+08:00",
+        "80.100",
+        "valid"
+      ]
+    },
+    "q03": {
+      "rows": 50,
+      "columns": [
+        "zone_name",
+        "metric",
+        "observed_at",
+        "quality_flag",
+        "value"
+      ]
+    },
+    "q04": {
+      "rows": 20,
+      "columns": [
+        "image_id",
+        "original_label",
+        "captured_at",
+        "model_id",
+        "status",
+        "observation",
+        "confidence"
+      ]
+    },
+    "q05": {
+      "rows": 0,
+      "columns": [
+        "evidence_id",
+        "session_id",
+        "audit_version",
+        "status",
+        "confidence",
+        "sensor_fact_count",
+        "vision_fact_count",
+        "explicit_link_count",
+        "evidence_types"
+      ]
+    },
+    "q06": {
+      "rows": 8,
+      "columns": [
+        "original_event_id",
+        "original_type",
+        "original_status",
+        "correction_event_id",
+        "corrected_type",
+        "correction_version",
+        "original_time",
+        "correction_time"
+      ]
+    },
+    "q07": {
+      "rows": 0,
+      "columns": [
+        "zone_name",
+        "device_type",
+        "action",
+        "duration_minutes",
+        "status",
+        "created_at",
+        "approved_at",
+        "executed_at"
+      ]
+    },
+    "q08": {
+      "rows": 5,
+      "columns": [
+        "zone_id",
+        "device_id",
+        "metric",
+        "total_rows",
+        "missing_rows",
+        "offline_rows",
+        "outlier_rows",
+        "conflict_rows",
+        "availability_percent"
+      ]
+    },
+    "q09": {
+      "rows": 0,
+      "columns": [
+        "image_id",
+        "left_model",
+        "right_model",
+        "left_confidence",
+        "right_confidence",
+        "left_observation",
+        "right_observation"
+      ]
+    },
+    "q10": {
+      "rows": 0,
+      "columns": [
+        "session_id",
+        "zone_id",
+        "evidence_id",
+        "status",
+        "missing_count",
+        "conflict_count"
+      ]
+    }
+  }
+}

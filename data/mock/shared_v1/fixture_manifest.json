@@ -1,0 +1,56 @@
+{
+  "fixture_name": "tomato_trace_shared_demo_v1",
+  "seed": 20261102,
+  "generation_date": "2026-11-02",
+  "timezone": "+08:00",
+  "reading_window": {
+    "start": "2026-10-19T00:00:00+08:00",
+    "end": "2026-11-01T23:55:00+08:00",
+    "interval_minutes": 5
+  },
+  "counts": {
+    "greenhouses": 2,
+    "zones": 4,
+    "sensor_devices": 24,
+    "cameras": 4,
+    "sensor_readings": 96768,
+    "farm_events": 40,
+    "correction_events": 8
+  },
+  "scenarios": [
+    "normal",
+    "high_humidity",
+    "missing_readings",
+    "outlier",
+    "device_offline",
+    "conflicting_sensor_flags",
+    "corrected_farm_events"
+  ],
+  "source_policy": "all generated operational data is explicitly mock",
+  "files": {
+    "greenhouses.json": {
+      "sha256": "494c86a1124e2bb25b4e725c49c4e6f177b2548c83d7cbc5a0ddd5c9abb22a62",
+      "bytes": 347
+    },
+    "zones.json": {
+      "sha256": "f772ab396bfb7b096b2610502833b582f5e84e4b5d81c434c47a2d102bd50d63",
+      "bytes": 799
+    },
+    "devices.json": {
+      "sha256": "1e2f61c2d1e28594fb95fb422b46ba9d9b1ea886ae20e86237e450cabeac654b",
+      "bytes": 6037
+    },
+    "cameras.json": {
+      "sha256": "d6e10c6f7ec7414053a894e8c825af7e1b1e9de42c5277946fb37220299fbbcc",
+      "bytes": 705
+    },
+    "sensor_readings.csv": {
+      "sha256": "009519558251ac484963c8c8eec51568a68b57586301680917d5f85e3ef99ce4",
+      "bytes": 6622650
+    },
+    "farm_events.csv": {
+      "sha256": "fc685a4b9f57dc276db0960bb2386300126f9c9d6ef09c8cb73a79a15cf33534",
+      "bytes": 7544
+    }
+  }
+}

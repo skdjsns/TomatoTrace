@@ -1,0 +1,30 @@
+[
+  {
+    "camera_id": "camera-east-north",
+    "zone_id": "zone-east-north",
+    "camera_code": "CAM-EAST-NORTH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "camera_id": "camera-east-south",
+    "zone_id": "zone-east-south",
+    "camera_code": "CAM-EAST-SOUTH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "camera_id": "camera-west-north",
+    "zone_id": "zone-west-north",
+    "camera_code": "CAM-WEST-NORTH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "camera_id": "camera-west-south",
+    "zone_id": "zone-west-south",
+    "camera_code": "CAM-WEST-SOUTH",
+    "status": "online",
+    "source_type": "mock"
+  }
+]

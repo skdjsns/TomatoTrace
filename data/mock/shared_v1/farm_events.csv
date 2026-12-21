@@ -1,0 +1,41 @@
+event_id,zone_id,event_type,occurred_at,raw_text,details,version,corrects_event_id,status,source_type,created_by
+event-001,zone-east-north,irrigation,2026-10-19T08:00:00+08:00,东棚北区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-002,zone-east-south,foliar_fertilizer,2026-10-19T17:00:00+08:00,东棚南区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-003,zone-west-north,ventilation,2026-10-20T02:00:00+08:00,西棚北区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-004,zone-west-south,pruning,2026-10-20T11:00:00+08:00,西棚南区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-005,zone-east-north,maintenance,2026-10-20T20:00:00+08:00,东棚北区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-006,zone-east-south,irrigation,2026-10-21T05:00:00+08:00,东棚南区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-007,zone-west-north,foliar_fertilizer,2026-10-21T14:00:00+08:00,西棚北区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-008,zone-west-south,ventilation,2026-10-21T23:00:00+08:00,西棚南区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-009,zone-east-north,pruning,2026-10-22T08:00:00+08:00,东棚北区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-010,zone-east-south,maintenance,2026-10-22T17:00:00+08:00,东棚南区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-011,zone-west-north,irrigation,2026-10-23T02:00:00+08:00,西棚北区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-012,zone-west-south,foliar_fertilizer,2026-10-23T11:00:00+08:00,西棚南区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-013,zone-east-north,ventilation,2026-10-23T20:00:00+08:00,东棚北区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-014,zone-east-south,pruning,2026-10-24T05:00:00+08:00,东棚南区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-015,zone-west-north,maintenance,2026-10-24T14:00:00+08:00,西棚北区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-016,zone-west-south,irrigation,2026-10-24T23:00:00+08:00,西棚南区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-017,zone-east-north,foliar_fertilizer,2026-10-25T08:00:00+08:00,东棚北区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-018,zone-east-south,ventilation,2026-10-25T17:00:00+08:00,东棚南区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-019,zone-west-north,pruning,2026-10-26T02:00:00+08:00,西棚北区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-020,zone-west-south,maintenance,2026-10-26T11:00:00+08:00,西棚南区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-021,zone-east-north,irrigation,2026-10-26T20:00:00+08:00,东棚北区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-022,zone-east-south,foliar_fertilizer,2026-10-27T05:00:00+08:00,东棚南区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-023,zone-west-north,ventilation,2026-10-27T14:00:00+08:00,西棚北区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-024,zone-west-south,pruning,2026-10-27T23:00:00+08:00,西棚南区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-025,zone-east-north,maintenance,2026-10-28T08:00:00+08:00,东棚北区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-026,zone-east-south,irrigation,2026-10-28T17:00:00+08:00,东棚南区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-027,zone-west-north,foliar_fertilizer,2026-10-29T02:00:00+08:00,西棚北区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-028,zone-west-south,ventilation,2026-10-29T11:00:00+08:00,西棚南区：短时开启通风,"{""description"": ""短时开启通风""}",1,,active,mock,fixture
+event-029,zone-east-north,pruning,2026-10-29T20:00:00+08:00,东棚北区：完成侧枝整枝,"{""description"": ""完成侧枝整枝""}",1,,active,mock,fixture
+event-030,zone-east-south,maintenance,2026-10-30T05:00:00+08:00,东棚南区：检查并清洁传感器,"{""description"": ""检查并清洁传感器""}",1,,active,mock,fixture
+event-031,zone-west-north,irrigation,2026-10-30T14:00:00+08:00,西棚北区：完成滴灌,"{""description"": ""完成滴灌""}",1,,active,mock,fixture
+event-032,zone-west-south,foliar_fertilizer,2026-10-30T23:00:00+08:00,西棚南区：喷施叶面肥,"{""description"": ""喷施叶面肥""}",1,,active,mock,fixture
+event-correction-001,zone-east-north,foliar_fertilizer,2026-10-19T08:35:00+08:00,修正记录：东棚北区：完成滴灌，实际为喷施叶面肥,"{""corrected_from"": ""irrigation"", ""corrected_to"": ""foliar_fertilizer""}",2,event-001,active,mock,fixture
+event-correction-002,zone-east-north,foliar_fertilizer,2026-10-20T20:35:00+08:00,修正记录：东棚北区：检查并清洁传感器，实际为喷施叶面肥,"{""corrected_from"": ""maintenance"", ""corrected_to"": ""foliar_fertilizer""}",2,event-005,active,mock,fixture
+event-correction-003,zone-east-north,foliar_fertilizer,2026-10-22T08:35:00+08:00,修正记录：东棚北区：完成侧枝整枝，实际为喷施叶面肥,"{""corrected_from"": ""pruning"", ""corrected_to"": ""foliar_fertilizer""}",2,event-009,active,mock,fixture
+event-correction-004,zone-east-north,foliar_fertilizer,2026-10-23T20:35:00+08:00,修正记录：东棚北区：短时开启通风，实际为喷施叶面肥,"{""corrected_from"": ""ventilation"", ""corrected_to"": ""foliar_fertilizer""}",2,event-013,active,mock,fixture
+event-correction-005,zone-east-north,foliar_fertilizer,2026-10-25T08:35:00+08:00,修正记录：东棚北区：喷施叶面肥，实际为喷施叶面肥,"{""corrected_from"": ""foliar_fertilizer"", ""corrected_to"": ""foliar_fertilizer""}",2,event-017,active,mock,fixture
+event-correction-006,zone-east-north,foliar_fertilizer,2026-10-26T20:35:00+08:00,修正记录：东棚北区：完成滴灌，实际为喷施叶面肥,"{""corrected_from"": ""irrigation"", ""corrected_to"": ""foliar_fertilizer""}",2,event-021,active,mock,fixture
+event-correction-007,zone-east-north,foliar_fertilizer,2026-10-28T08:35:00+08:00,修正记录：东棚北区：检查并清洁传感器，实际为喷施叶面肥,"{""corrected_from"": ""maintenance"", ""corrected_to"": ""foliar_fertilizer""}",2,event-025,active,mock,fixture
+event-correction-008,zone-east-north,foliar_fertilizer,2026-10-29T20:35:00+08:00,修正记录：东棚北区：完成侧枝整枝，实际为喷施叶面肥,"{""corrected_from"": ""pruning"", ""corrected_to"": ""foliar_fertilizer""}",2,event-029,active,mock,fixture

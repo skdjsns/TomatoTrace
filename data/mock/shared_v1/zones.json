@@ -1,0 +1,34 @@
+[
+  {
+    "zone_id": "zone-east-north",
+    "greenhouse_id": "gh-east",
+    "zone_code": "east-north",
+    "name": "东棚北区",
+    "crop_stage": "flowering",
+    "source_type": "mock"
+  },
+  {
+    "zone_id": "zone-east-south",
+    "greenhouse_id": "gh-east",
+    "zone_code": "east-south",
+    "name": "东棚南区",
+    "crop_stage": "flowering",
+    "source_type": "mock"
+  },
+  {
+    "zone_id": "zone-west-north",
+    "greenhouse_id": "gh-west",
+    "zone_code": "west-north",
+    "name": "西棚北区",
+    "crop_stage": "fruiting",
+    "source_type": "mock"
+  },
+  {
+    "zone_id": "zone-west-south",
+    "greenhouse_id": "gh-west",
+    "zone_code": "west-south",
+    "name": "西棚南区",
+    "crop_stage": "fruiting",
+    "source_type": "mock"
+  }
+]

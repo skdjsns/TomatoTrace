@@ -1,0 +1,67 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/zones/zone-east-north/sensor-summary?start=2026-10-31T00%3A00%3A00%2B08%3A00&end=2026-11-01T23%3A55%3A00%2B08%3A00",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/zones/zone-east-north/sensor-summary?start=2026-10-31T00%3A00%3A00%2B08%3A00&end=2026-11-01T23%3A55%3A00%2B08%3A00",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/images?page=1&page_size=12&source_type=public&label=yellow",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/action-requests",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/action-requests/{id}/approve",
+    "status": 403
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/action-requests/{id}/approve",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/action-requests/{id}/simulate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assistant/ask",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assistant/ask",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sessions/{id}/evidence",
+    "status": 200
+  }
+]

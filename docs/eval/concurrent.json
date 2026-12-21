@@ -1,0 +1,25 @@
+{
+  "missing_image": 404,
+  "create": 201,
+  "approve": [
+    [
+      200,
+      false
+    ],
+    [
+      200,
+      true
+    ]
+  ],
+  "simulate": [
+    [
+      200,
+      false
+    ],
+    [
+      200,
+      true
+    ]
+  ],
+  "execution_rows": 1
+}

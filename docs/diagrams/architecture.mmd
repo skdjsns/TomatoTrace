@@ -1,0 +1,12 @@
+flowchart LR
+    A["浏览器<br/>React + Vite"] -->|"HTTP :8080"| B["Nginx<br/>静态资源与反向代理"]
+    B -->|"/api/v1/*"| C["Waitress + Flask<br/>JWT 鉴权与业务校验"]
+    C -->|"psycopg 参数化 SQL"| D[("PostgreSQL 18<br/>约束、事务与视图")]
+    E["初始化脚本<br/>校验与导入"] -->|"本地维护连接"| D
+    C --> F["受限助手与工具"]
+    F -->|"授权的 API 请求"| C
+    F --> G["Ollama 本地推理<br/>可选"]
+    classDef store fill:#183b2c,color:#fff,stroke:#183b2c;
+    classDef plain fill:#f0f5f0,color:#163326,stroke:#4c7259;
+    class D store;
+    class A,B,C,E,F,G plain;

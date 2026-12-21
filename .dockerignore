@@ -1,0 +1,7 @@
+.git
+data/postgres
+frontend/node_modules
+frontend/dist
+*.log
+logs/runs
+tomato_greenhouse_agent_backup

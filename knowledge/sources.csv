@@ -1,0 +1,9 @@
+doc_id,title,file,source_name,source_url,license,version,tags,crop_stages
+tomato-stages,番茄生育阶段,01-tomato-stages.md,教学知识卡（依据公共园艺与作物管理资料整理）,https://ipm.ucanr.edu/agriculture/tomato/,educational-summary; verify source terms,2026-11-02,phenology|flowering|fruiting,all|flowering|fruiting
+temperature-humidity,开花期温湿度管理,02-temperature-humidity.md,教学知识卡（依据公共温室番茄管理资料整理）,https://extension.psu.edu/tomatoes,educational-summary; verify source terms,2026-11-02,climate|humidity|temperature,flowering|fruiting
+ventilation,通风与降湿,03-ventilation.md,教学知识卡（依据公共温室通风管理资料整理）,https://ipm.ucanr.edu/agriculture/tomato/,educational-summary; verify source terms,2026-11-02,ventilation|humidity|action,flowering|fruiting
+leaf-observation,叶片黄化与斑点观察,04-leaf-observation.md,教学知识卡（依据公共植物健康观察资料整理）,https://ipm.ucanr.edu/agriculture/tomato/,educational-summary; verify source terms,2026-11-02,leaf|vision|observation,all
+irrigation-fertilizer,灌溉和叶面肥记录,05-irrigation-fertilizer.md,教学知识卡（依据公共番茄水肥管理资料整理）,https://extension.psu.edu/tomatoes,educational-summary; verify source terms,2026-11-02,irrigation|fertilization|event,all
+sensor-quality,传感器质量与缺失,06-sensor-quality.md,项目数据治理规则,local://project/data-governance,project-internal,2026-11-02,quality|sensor|missing,all
+action-safety,模拟操作安全闸门,07-action-safety.md,项目安全规则,local://project/action-safety,project-internal,2026-11-02,action|safety|audit,all
+inspection,综合巡检与解释边界,08-inspection.md,教学知识卡（依据番茄综合管理资料整理）,https://ipm.ucanr.edu/agriculture/tomato/,educational-summary; verify source terms,2026-11-02,inspection|risk|diagnosis,all

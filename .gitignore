@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Large model files
+models/
+*.gguf
+*.safetensors
+*.bin
+
+# Temporary outputs
+tmp/
+temp/
+*.tmp
+
+# Node and frontend build outputs
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# Generated caches and local databases
+cache/
+*.log
+!logs/project_log.md
+logs/*.pid
+
+# Quarto intermediates
+docs/report/**/*.tex
+docs/slides/**/*.tex
+
+# Local database dumps
+*.dump
+*.backup
+data/postgres/
+**/.hyperframes/
+**/renders/
+docs/video/tomato-trace-demo/recordings/
+
+# Superseded demo renders
+releases/ai/tomato-greenhouse-ai-demo.mp4
+releases/db/tomato-trace-database-demo.mp4
+
+# Superseded evaluation scratch outputs
+docs/eval/results-model-guarded*.md
+docs/eval/results-model-guarded*.csv
+docs/eval/results-model-smoke*.md
+docs/eval/results-model-smoke*.csv

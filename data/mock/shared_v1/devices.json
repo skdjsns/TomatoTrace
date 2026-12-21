@@ -1,0 +1,242 @@
+[
+  {
+    "device_id": "zone-east-north-air-temp",
+    "zone_id": "zone-east-north",
+    "device_code": "air-temp",
+    "device_type": "sensor",
+    "metric": "air_temperature",
+    "unit": "°C",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-north-air-rh",
+    "zone_id": "zone-east-north",
+    "device_code": "air-rh",
+    "device_type": "sensor",
+    "metric": "air_humidity",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-north-soil-moisture",
+    "zone_id": "zone-east-north",
+    "device_code": "soil-moisture",
+    "device_type": "sensor",
+    "metric": "soil_moisture",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-north-soil-ph",
+    "zone_id": "zone-east-north",
+    "device_code": "soil-ph",
+    "device_type": "sensor",
+    "metric": "soil_ph",
+    "unit": "pH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-north-co2",
+    "zone_id": "zone-east-north",
+    "device_code": "co2",
+    "device_type": "sensor",
+    "metric": "co2",
+    "unit": "ppm",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-north-light",
+    "zone_id": "zone-east-north",
+    "device_code": "light",
+    "device_type": "sensor",
+    "metric": "light",
+    "unit": "lux",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-air-temp",
+    "zone_id": "zone-east-south",
+    "device_code": "air-temp",
+    "device_type": "sensor",
+    "metric": "air_temperature",
+    "unit": "°C",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-air-rh",
+    "zone_id": "zone-east-south",
+    "device_code": "air-rh",
+    "device_type": "sensor",
+    "metric": "air_humidity",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-soil-moisture",
+    "zone_id": "zone-east-south",
+    "device_code": "soil-moisture",
+    "device_type": "sensor",
+    "metric": "soil_moisture",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-soil-ph",
+    "zone_id": "zone-east-south",
+    "device_code": "soil-ph",
+    "device_type": "sensor",
+    "metric": "soil_ph",
+    "unit": "pH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-co2",
+    "zone_id": "zone-east-south",
+    "device_code": "co2",
+    "device_type": "sensor",
+    "metric": "co2",
+    "unit": "ppm",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-east-south-light",
+    "zone_id": "zone-east-south",
+    "device_code": "light",
+    "device_type": "sensor",
+    "metric": "light",
+    "unit": "lux",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-air-temp",
+    "zone_id": "zone-west-north",
+    "device_code": "air-temp",
+    "device_type": "sensor",
+    "metric": "air_temperature",
+    "unit": "°C",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-air-rh",
+    "zone_id": "zone-west-north",
+    "device_code": "air-rh",
+    "device_type": "sensor",
+    "metric": "air_humidity",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-soil-moisture",
+    "zone_id": "zone-west-north",
+    "device_code": "soil-moisture",
+    "device_type": "sensor",
+    "metric": "soil_moisture",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-soil-ph",
+    "zone_id": "zone-west-north",
+    "device_code": "soil-ph",
+    "device_type": "sensor",
+    "metric": "soil_ph",
+    "unit": "pH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-co2",
+    "zone_id": "zone-west-north",
+    "device_code": "co2",
+    "device_type": "sensor",
+    "metric": "co2",
+    "unit": "ppm",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-north-light",
+    "zone_id": "zone-west-north",
+    "device_code": "light",
+    "device_type": "sensor",
+    "metric": "light",
+    "unit": "lux",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-air-temp",
+    "zone_id": "zone-west-south",
+    "device_code": "air-temp",
+    "device_type": "sensor",
+    "metric": "air_temperature",
+    "unit": "°C",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-air-rh",
+    "zone_id": "zone-west-south",
+    "device_code": "air-rh",
+    "device_type": "sensor",
+    "metric": "air_humidity",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-soil-moisture",
+    "zone_id": "zone-west-south",
+    "device_code": "soil-moisture",
+    "device_type": "sensor",
+    "metric": "soil_moisture",
+    "unit": "%",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-soil-ph",
+    "zone_id": "zone-west-south",
+    "device_code": "soil-ph",
+    "device_type": "sensor",
+    "metric": "soil_ph",
+    "unit": "pH",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-co2",
+    "zone_id": "zone-west-south",
+    "device_code": "co2",
+    "device_type": "sensor",
+    "metric": "co2",
+    "unit": "ppm",
+    "status": "online",
+    "source_type": "mock"
+  },
+  {
+    "device_id": "zone-west-south-light",
+    "zone_id": "zone-west-south",
+    "device_code": "light",
+    "device_type": "sensor",
+    "metric": "light",
+    "unit": "lux",
+    "status": "online",
+    "source_type": "mock"
+  }
+]

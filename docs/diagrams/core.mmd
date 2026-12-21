@@ -1,0 +1,14 @@
+flowchart LR
+    A["温室 greenhouse"] -->|"1 : N"| B["分区 zone"]
+    B -->|"1 : N"| C["设备 device"]
+    C -->|"1 : N"| D["读数 sensor_reading"]
+    B -->|"1 : N"| E["会话 ai_session"]
+    E -->|"1 : N"| F["证据版本 evidence_record"]
+    F -->|"可选关联"| G["申请 action_request"]
+    G -->|"1 : 0..1"| H["执行 action_execution"]
+    B -->|"1 : N"| I["农事事件 agronomic_event"]
+    I -->|"至多一个纠错后继"| I
+    classDef plain fill:#edf3ee,color:#193c2c,stroke:#598064;
+    classDef main fill:#173b2b,color:#ffffff,stroke:#173b2b;
+    class A,C,D,E,G,H,I plain;
+    class B,F main;

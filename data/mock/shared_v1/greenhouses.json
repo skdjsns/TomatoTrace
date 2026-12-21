@@ -1,0 +1,16 @@
+[
+  {
+    "greenhouse_id": "gh-east",
+    "greenhouse_code": "east",
+    "name": "东棚",
+    "location_label": "教学温室东区",
+    "source_type": "mock"
+  },
+  {
+    "greenhouse_id": "gh-west",
+    "greenhouse_code": "west",
+    "name": "西棚",
+    "location_label": "教学温室西区",
+    "source_type": "mock"
+  }
+]

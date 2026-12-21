@@ -1,0 +1,786 @@
+---
+title: "TomatoTrace：温室番茄多源感知与证据溯源数据库"
+subtitle: "BIO3514《数据库原理》课程项目报告"
+author: "鲁茸农布　523434910013"
+date: "2026-12-21"
+lang: zh-CN
+number-sections: true
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    papersize: a4
+    fontsize: 10pt
+    geometry:
+      - top=15mm
+      - bottom=15mm
+      - left=17mm
+      - right=17mm
+    colorlinks: true
+    keep-tex: false
+    include-in-header:
+      text: |
+        \usepackage{fontspec,xeCJK,xcolor,microtype,booktabs,tabularx,array,enumitem,fancyhdr,titlesec}
+        \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+        \IfFontExistsTF{FangSong}{\setCJKmainfont{FangSong}}{\setCJKmainfont{FandolFang-Regular}}
+        \IfFontExistsTF{FangSong}{\setCJKsansfont{FangSong}}{\setCJKsansfont{FandolFang-Regular}}
+        \definecolor{BIOBlue}{HTML}{174A7E}
+        \definecolor{BIOGreen}{HTML}{256652}
+        \definecolor{BIOGray}{HTML}{59636B}
+        \AtBeginDocument{\fontsize{9.7pt}{12.4pt}\selectfont}
+        \setlength{\parindent}{0pt}
+        \setlength{\parskip}{3pt}
+        \setlength{\emergencystretch}{3em}
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.12}
+        \titleformat{\section}{\normalfont\Large\bfseries\color{BIOBlue}}{}{0pt}{}
+        \titlespacing*{\section}{0pt}{9pt}{3pt}
+        \titleformat{\subsection}{\normalfont\large\bfseries\color{BIOGreen}}{}{0pt}{}
+        \setlist{itemsep=1.5pt,topsep=2pt,parsep=0pt,leftmargin=1.6em}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \fancyhead[L]{\scriptsize\color{BIOBlue}BIO3514 数据库原理｜项目报告}
+        \fancyhead[R]{\scriptsize\color{BIOGray}TomatoTrace}
+        \fancyfoot[C]{\scriptsize\thepage}
+        \renewcommand{\headrulewidth}{0.3pt}
+        \setlength{\headheight}{13pt}
+        \setlength{\parskip}{3.2pt}
+---
+
+## 摘要
+
+本项目面向温室番茄巡检中多源数据分散、决策建议依据不可追踪以及设备操作缺少审计的问题，设计并实现了 **TomatoTrace 温室番茄多源感知与证据溯源数据库**。系统以 PostgreSQL 18.6 为唯一权威数据源，将温室、分区、设备、传感器读数、公共图像、视觉分析、农事事件、知识引用、决策会话、工具调用、证据账本、告警和模拟操作统一建模。
+
+系统采用 React 管理端、Flask REST API 和 PostgreSQL 组成的前后端分离架构。决策服务只能通过受限 MCP 工具访问公开 API，不能直接持有数据库口令或拼接 SQL。每条建议记录本次实际使用的相关来源，来源可以为传感器、图像、知识、农事事件或操作模拟中的一项或多项；请求了某类关键证据但该类证据缺失时，系统进入“证据不足”状态。设备动作采用申请、校验、批准、模拟执行和结果登记的状态机，模型输出不能直接写入权威业务表。
+
+最终系统导入 96,768 条明确标记为模拟的传感器读数、40 张 PlantDoc 公共番茄图像、48 个知识片段和 40 条基础农事事件。系统提供 10 条业务查询、18 个 REST 业务操作和 1 个健康检查操作，共 19 个 HTTP 操作；数据字典收录 193 个表字段和 27 个视图字段。两条代表性访问模式的执行时间分别约为 4.3 ms 和 20.9 ms。自动化测试覆盖唯一性、外键、NULL、状态转换、事务回滚、重复审批、幂等导入、权限边界和交付包可复现性；当前 Python、React 与 live API 测试结果见附录和随包验证记录。
+
+## 1. 问题定义与项目目标
+
+### 1.1 选题范围说明
+
+本项目围绕温室番茄多源观测、证据追溯与受控设备操作开展数据库设计；数据模型、查询、一致性、恢复与验证均按课程共同要求完成。
+
+### 1.2 业务问题
+
+温室日常巡检通常同时涉及环境传感器、叶片图像、栽培规范、农事记录和设备动作。传统管理方式容易出现以下问题：
+
+1. 传感器、图片和聊天记录分散在不同工具中；
+2. 决策回答只保留一段文本，无法说明引用了哪个时间窗口、来源版本或证据对象；
+3. 同一事件被用户纠正后，旧结论仍然存在，却没有清晰的版本关系；
+4. 外部决策服务可能直接给出设备动作，缺少权限、状态和人工批准；
+5. 缺测、设备离线和数值 0 被混为同一种语义。
+
+TomatoTrace 把“建议”建模为可追溯的证据对象，而不只是聊天文本。系统需要回答：
+
+> 这条建议基于哪些传感器数据、图像结果、知识依据和农事记录？使用的模型是什么版本？是否经过人工批准？用户纠正记录后是否生成了新证据版本？
+
+### 1.3 项目目标
+
+- 建立温室番茄巡检的关系数据模型；
+- 完成至少 10 条有业务意义的 SQL 查询；
+- 实现至少 8 个 REST API 操作；
+- 提供真实写入流程、事务和并发冲突处理；
+- 实现公开图像与模拟数据的来源追溯；
+- 支持业务服务账户受限访问、低证据拒答和人工操作闸门；
+- 从空数据库重建并完成备份恢复；
+- 形成可演示的 React 管理端和证据账本页面。
+
+\newpage
+
+### 1.4 BIO3514 要求对应
+
+| 作业要求 | 本报告与系统证据 |
+|---|---|
+| 围绕明确业务问题，使用真实数据或明确标记的模拟数据 | 温室问题定义；PlantDoc 公共图像；模拟传感器与事件来源边界 |
+| 至少 6 个业务问题、2 类用户、3 条流程 | 第 2 章 6 个业务问题、观测员/管理员角色、主巡检/纠错/审批流程 |
+| 概念模型、关系模式、身份与完整性 | 第 5 章 23 张表与 3 个视图、主键/唯一键/外键/CHECK/触发器 |
+| 函数依赖与第三范式分析 | 第 5.5 节分区、设备、读数与知识片段范式分析 |
+| 来源、版本、导入批次与幂等 | 第 3、6 章公开图像清单、SHA-256、导入批次、文件校验和快照幂等 |
+| 至少 10 条查询、2 个执行计划 | 第 7 章 Q1-Q10；第 11 章两个访问模式的实际执行过程与耗时 |
+| 事务、回滚、并发和状态冲突 | 第 8 章动作审批、证据版本和重复请求处理 |
+| 至少 8 个 API、分页、排序和双筛选 | 第 9 章 18 个业务操作 + 健康检查；列表统一分页并支持至少两个业务筛选 |
+| 至少 4 类页面和真实写入流程 | 第 10 章总览、传感器、图像、证据/操作、导入和证据账本页 |
+| 权限、恢复与模式演进 | 第 6.3、12 章角色鉴权、迁移历史、备份与独立恢复 |
+| 至少 15 个测试与完整业务联调 | 第 13 章列出 Python、React、数据库和 live E2E 验证记录 |
+| 可编辑报告、Slides、源码和数据重建材料 | QMD/PDF、数据库专用 Slides、Git 源码归档、dump 和重建脚本 |
+
+### 1.5 数据真实性边界
+
+传感器、设备和操作记录均为模拟数据。PlantDoc 图像是真实公开测试图像，但不是本项目温室实拍。系统不会宣称模拟数据能够证明真实农场效果，也不会将视觉观察表述为病害确诊。
+
+## 2. 用户角色与业务流程
+
+| 角色 | 权限与任务 |
+|---|---|
+| 观测员 | 查看温室、传感器、图像和证据链；不能批准操作 |
+| 管理员 | 维护数据、批准或拒绝模拟动作、查询脚本导入的批次报告 |
+| 业务服务账户 | 通过受限 MCP 工具读取证据、记录事件和提出操作申请；不能执行任意 SQL |
+
+### 2.1 主巡检流程
+
+1. 用户选择东棚北区并提出自然语言问题；
+2. 决策服务识别问题需要的传感器、图像、知识和农事工具；
+3. 受限工具通过 Flask API 查询同一 PostgreSQL；
+4. 系统生成结构化 `EvidenceRecord`；
+5. 证据充分时给出建议，否则明确拒答或要求人工复核；
+6. 如涉及通风，只创建模拟操作申请；
+7. 管理员审批后执行模拟并登记结果。
+
+### 2.2 纠错流程
+
+用户说“不是浇水，是喷了叶面肥”时，系统不会覆盖旧事件，而是：
+
+1. 查询原事件及版本；
+2. 创建带 `corrects_event_id` 的新版本；
+3. 将旧事件标记为 `superseded`；
+4. 在同一决策会话中生成新的证据版本；
+5. 页面保留 v1 与 v2 的状态和内容。
+
+### 2.3 六个核心业务问题与访问模式
+
+| 编号 | 业务问题 | 输入与输出粒度 | 读取 / 写入 | 排序、分页与一致性 |
+|---|---|---|---|---|
+| B1 | 某分区当前六项环境指标是什么？ | 输入分区；输出每个指标一行统计 | 读 `device`、`sensor_reading` | 按指标稳定排序；单次只返回有限指标 |
+| B2 | 某指标在指定时间窗内的变化如何？ | 输入分区、指标、起止时间和上限；输出时间点序列 | 读 `sensor_reading` | 按时间升序；每请求最多 500 点 |
+| B3 | 最新叶片图像和视觉观察是什么？ | 输入图像筛选条件；输出分页图像及最新运行 | 读 `image_record`、`vision_run` | 按采集时间倒序；标签和来源筛选 |
+| B4 | 一条决策建议使用了哪些证据？ | 输入会话；输出证据版本及来源关联 | 读证据、工具和知识表 | 按审计版本排序；读取已提交证据 |
+| B5 | 农事记录纠错前后的版本如何对应？ | 输入事件；输出原事件和后续版本 | 读 `agronomic_event`；写新版本 | 原事件保留，新版本连续递增 |
+| B6 | 哪些模拟设备动作仍待人工处理？ | 输入分区或状态；输出分页动作队列 | 读 `action_request`、`action_execution` | 按创建时间倒序；状态和分区筛选 |
+
+| 访问模式 | 预计频率 | 返回规模 | 一致性要求 | 支撑设计 |
+|---|---:|---:|---|---|
+| 温室分区总览 | 高频 | 2 个温室、4 个分区 | 读取最近已提交快照 | `greenhouse`、`zone` 与传感器聚合 |
+| 单指标时间序列 | 高频 | 每请求最多 500 点 | 不混入插值值 | `(device_id, observed_at)` 复合索引 |
+| 图像与最新视觉结果 | 中频 | 每页 12 张 | 每张只取最新运行，但历史保留 | `DISTINCT ON` 视图和分页 |
+| 证据链追溯 | 中频 | 单个会话的有限版本 | 读到同一审计版本的全部来源 | 证据版本唯一约束和外键 |
+| 动作审批 | 低频、强一致 | 单个动作 | 锁定、状态转换和审计同事务 | `FOR UPDATE` 与触发器 |
+
+### 2.4 三条完整操作流程
+
+1. **快照导入与质量检查**：读取固定清单和 SHA-256，在事务中写入温室、设备、读数和来源批次；重复导入直接返回已有批次，校验未通过会报告文件名，写入失败时整批回滚。
+2. **决策证据巡检与纠错**：先查询传感器，再调用图像或知识检索，形成 `EvidenceRecord`；用户纠正农事事件时创建新事件和证据版本，旧版本标记为 `superseded`。
+3. **设备动作审批与模拟**：业务服务或管理员创建 `proposed` 申请，管理员批准进入 `approved`，模拟执行写入 `action_execution` 和审计日志；非法跳转由数据库触发器拒绝。
+
+## 3. 数据来源、范围与可复现性
+
+### 3.1 统一演示数据
+
+| 数据对象 | 数量与范围 |
+|---|---:|
+| 温室 | 2 个 |
+| 分区 | 4 个 |
+| 传感器设备 | 24 个 |
+| 相机 | 4 个 |
+| 采样窗口 | 14 天 |
+| 采样间隔 | 5 分钟 |
+| 指标 | 温度、湿度、土壤含水率、pH、CO2、光照 |
+| 传感器读数 | 96,768 条 |
+| PlantDoc 图像 | 40 张 |
+| 图像类别 | 8 类，每类 5 张 |
+| 基础知识片段 | 48 个 |
+| 基础农事事件 | 40 条，其中 8 条为纠错事件 |
+
+固定随机种子为 `20261102`。生成脚本会为每个文件计算 SHA-256 并写入清单，重复导入同一快照保持幂等。
+
+### 3.2 PlantDoc 来源
+
+图像来自 `pratikkayal/PlantDoc-Dataset` 公共测试集，使用 CC BY 4.0 许可 `[5]`。每张图像登记以下字段：
+
+- 原始类别；
+- GitHub 文件地址；
+- 数据集树版本；
+- 文件 SHA-256；
+- 文件路径、格式和尺寸；
+- 公开来源类型；
+- 许可。
+
+PlantDoc 与本项目温室存在分布差异，因此视觉结果只作为辅助观察，并在模型中设置置信度门控。
+
+### 3.3 知识来源
+
+知识库包含 8 份二次整理的教学短文档，覆盖生育阶段、温湿度、通风、叶片观察、水肥记录、传感器质量和操作安全。本地知识文档以 `source_type = derived` 入库，同时保留公开来源名称、URL 和本地整理版本 `[6][7]`。每条检索结果包含 `doc_id`、章节、来源名称、来源 URL、版本和词项检索分数。检索不到结果时返回空集合，模型必须承认知识库没有依据。
+
+## 4. 数据库选型
+
+### 4.1 选择 PostgreSQL
+
+本项目关系明确、关联查询丰富、事务和状态约束较多，因此选择 PostgreSQL 18.6 `[1]`：
+
+- 主外键、唯一约束、CHECK 和触发器适合表达身份与业务规则；
+- 事务能够保障事件版本、动作审批和证据写入的一致性；
+- 复合索引可支持设备与时间窗口查询；
+- JSONB 用于保存结构化证据和模型输出，同时不替代核心关系建模；
+- 应用层角色与参数校验约束 API 访问；生产环境还应拆分维护与运行账户；
+- `pg_dump` 和 `pg_restore` 便于恢复验证。
+
+本项目没有使用 SQLite 或第二套向量数据库。决策服务不直接持有数据库账号，而是通过 API 和受限 MCP 白名单工具访问。
+
+### 4.2 未选择其他存储的原因
+
+- MongoDB 更适合以有限聚合根整体读取；本项目的操作状态、证据关联和参数化查询需要较多关系校验；
+- Neo4j 适合无界多跳路径，本项目的证据链深度固定且规模较小；
+- 独立向量数据库会形成第二个权威存储，增加同步和恢复成本；
+- 48 个知识片段不需要额外搜索引擎。
+
+## 5. 数据库设计
+
+### 5.1 核心实体
+
+| 领域 | 核心对象 |
+|---|---|
+| 空间与设备 | `greenhouse`、`zone`、`device`、`camera` |
+| 观测与图像 | `sensor_reading`、`image_record`、`vision_model`、`vision_run` |
+| 农事与知识 | `agronomic_event`、`knowledge_document`、`knowledge_chunk` |
+| 决策与证据过程 | `ai_session`、`ai_turn`、`tool_call`、`evidence_record`、`evidence_link` |
+| 风险与动作 | `alert`、`action_request`、`action_execution` |
+| 治理 | `app_user`、`import_batch`、`audit_log` |
+
+上表列出 22 张业务及治理表；另有迁移登记表 `schema_migrations`。数据库共有 23 张表、3 个视图，共 26 个关系对象。可编辑 ER 源文件位于 `docs/diagrams/er.mmd`，其中展开的是核心业务实体，完整对象清单以数据字典为准；架构图位于 `docs/diagrams/architecture.mmd`。字段数以迁移 008 后由 `scripts/export_data_dictionary.py` 导出的 `docs/data-dictionary.csv` 为准。除物理类型和默认值外，字典还逐字段说明业务含义、必填性、缺失语义、单位、来源、标识符和版本语义。
+
+图 1 展示主要关系。一个温室可划分多个分区，设备与会话分别记录同一区域内的观测和决策。一次会话有多个版本，证据通过关联表连接多个来源。模拟申请可引用同分区证据，但一次申请最多产生一次执行记录。
+
+![](../assets/core.png){width=100%}
+
+**图 1　温室观测、纠错与决策的主要关系。** 这是核心链路的简图，完整关系及可选基数见附件 `er.pdf`。公共图片允许无相机；原事件可无纠错后继，也至多有一个直接后继。
+
+### 5.2 身份与唯一性
+
+- 设备在分区内以 `(zone_id, device_code)` 唯一；
+- 每个分区每种指标只能有一个主设备；
+- 传感器读数以 `(device_id, observed_at)` 唯一；
+- 图像以 SHA-256 去重；
+- 图像还保存稳定外部 ID；
+- 导入批次以 `(file_name, file_sha256)` 唯一；
+- 决策会话内证据版本以 `(session_id, audit_version)` 唯一。
+
+### 5.3 类型、范围与缺失语义
+
+数据库使用专门类型和约束限制数据来源、质量标记和动作状态。触发器根据设备指标校核读数范围：
+
+| 指标 | 合理范围 |
+|---|---|
+| 空气温度 | 0 至 60 摄氏度 |
+| 空气湿度、土壤含水率 | 0 至 100% |
+| 土壤 pH | 3 至 10 |
+| CO2 | 200 至 3000 ppm |
+| 光照 | 0 至 150000 lux |
+
+`missing` 和 `device_offline` 必须使用 `NULL`；`valid`、`outlier` 和 `conflict` 必须有数值。因此数值 0 与未测量不会混淆。
+
+### 5.4 关系完整性
+
+- 删除分区前必须处理其设备和读取记录；
+- 证据版本必须与所属会话位于同一分区；
+- 动作申请引用证据时，证据分区必须与申请分区一致；
+- 传感器证据关联到同会话的工具调用，图像、知识和农事引用在写入时校验目标存在；
+- 图像和视觉运行使用受限删除；
+- 决策会话删除时级联清理其轮次、工具调用、证据和证据关联；
+- 农事纠错引用原事件，旧事件不删除；
+- 动作执行必须引用已批准或已进入模拟状态的申请。
+
+### 5.5 函数依赖与第三范式分析
+
+本设计用第三范式（3NF）检验核心关系：对任一非平凡函数依赖 X → A，X 应是超键，或 A 是主属性。以下判断基于项目的业务规则，不由样本中偶然出现的唯一值推出，也不对所有表作 BCNF 声明。各表另有代理主键 `id`。
+
+**分区表。** `zone(greenhouse_id, zone_code)` 是业务候选键，并建立唯一约束。函数依赖为：
+
+```text
+(greenhouse_id, zone_code) -> name, crop_stage, source_type
+```
+
+`name`、`crop_stage` 和 `source_type` 都直接依赖整个业务键，没有非主属性依赖另一个非主属性，因此 `zone` 满足第三范式。
+
+**设备表。** `(zone_id, device_code)` 是设备候选键；由于本演示中每个分区每种指标只有一台主设备，`(zone_id, metric)` 也是候选键。函数依赖为：
+
+```text
+(zone_id, device_code) -> metric, unit, status, source_type
+(zone_id, metric) -> device_code, unit, status, source_type
+```
+
+这里将单位视为设备配置，允许不同分区使用不同计量单位，不假定指标名或设备编号能单独决定单位。按这组依赖，两个组合键均唯一决定其余业务属性。若今后全局规定一项指标只用一种单位，则应将指标与单位拆到独立字典，消除传递依赖。
+
+**传感器读数。** `(device_id, observed_at)` 是候选键，`value`、`quality_flag`、`source_type` 和 `created_at` 直接依赖完整测量键。设备指标和单位只保存在 `device`，不在 96,768 行读数中重复，因此在所列依赖下满足 3NF，不存在非主属性对非主属性的传递依赖。
+
+**知识片段。** `(document_id, chunk_index)` 是候选键，章节、正文、检索词项和嵌入保留列直接依赖完整片段键；文档标题、来源和版本只保存在 `knowledge_document`。按上述关系粒度，片段表满足 3NF。
+
+`evidence_record` 中的传感器、视觉、知识和农事数组是有意保存的审计快照，用于冻结某版回答使用的证据，不替代上游事实表；这属于审计快照冗余，而不是把 JSONB 作为核心业务维度。后续纠错追加版本，原快照保留并标记为已取代。
+
+## 6. 数据导入与来源治理
+
+### 6.1 导入流程
+
+1. 读取清单，逐一核对六个输入文件的长度和 SHA-256；摘要不符时在写库前报告具体文件名；
+2. 检查相同清单是否已经完成导入；
+3. 在一个事务中写入温室、分区、设备和读数；
+4. 将 CSV 先复制到临时表，再执行带冲突处理的正式插入；
+5. 成功批次登记输入、成功和重复数量；失败时报告错误并中止，不将失败行记作成功；
+6. 生成审计记录并提交；
+7. 失败时回滚整批，不保留半完成业务记录。
+
+### 6.2 幂等性
+
+同一清单第二次导入时直接返回已有批次，不重复创建传感器数据。PlantDoc 图像以外部 ID 和哈希进行冲突更新，重复运行时不会增加图像数量。
+
+### 6.3 模式演进
+
+项目安装了 `schema_migrations` 追踪表。证据状态最初不支持 `superseded`，后续通过独立迁移加入。迁移 006 增加“同一原事件最多一个纠正子记录”的唯一约束，阻止同一事件被并发修正成多个 v2 分支；迁移 007 将二次整理的知识卡标记为 `derived`；迁移 008 为会话、证据和动作申请增加分区一致性外键，并校验显式证据来源引用。修复过程还暴露了迁移基线自动标记的缺陷：已存在数据库首次创建追踪表时，只应标记原始 001 至 003，而不能把后来新增迁移误标为完成。该问题已修正并验证。
+
+## 7. 核心查询
+
+项目提供 10 条业务查询，覆盖筛选、关联、聚合、存在性、版本和缺失判断。
+
+| 编号 | 业务查询 | 主要技术 |
+|---|---|---|
+| Q1 | 分区传感器摘要 | 连接、`FILTER`、聚合 |
+| Q2 | 湿度时间序列 | 时间范围、稳定排序 |
+| Q3 | 异常与冲突读数 | 质量状态筛选 |
+| Q4 | 图像最新视觉结果 | 视图与 `LEFT JOIN` |
+| Q5 | 决策证据链摘要 | JSONB 长度、关联聚合 |
+| Q6 | 新旧农事事件对比 | 自连接 |
+| Q7 | 操作审批历史 | 视图查询 |
+| Q8 | 缺测和冲突覆盖 | 条件聚合 |
+| Q9 | 两个视觉运行差异 | 自连接 |
+| Q10 | 证据缺口 | CTE、Anti-join 语义 |
+
+所有查询均使用真实导入数据或现存演示记录执行。核心查询不依赖前端全量下载后再过滤。
+
+| 查询 | 输入范围 | 预期输出及结果边界 |
+|---|---|---|
+| Q1 | 东棚北区，2026-10-31 至 2026-11-01 | 每指标一行；输出指标、单位、总数、有效数、均值和极值，最多 6 行。验证 6 行；空气湿度均值 73.232%（576 条） |
+| Q2 | 东棚北区空气湿度，2026-10-27 至 2026-10-28 | 按时间升序的观测时间、湿度值、质量标记；0–50 行。验证 50 行；首行为 2026-10-27 00:00、80.100%、valid |
+| Q3 | 全部非 valid 读数 | 区域、指标、时间、质量标记和值；按质量优先级及时间排序，0–50 行。验证 50 行；首行为西棚北区 light / device_offline，数值为空 |
+| Q4 | 全部图像 | 图像和最新视觉结果字段；按采集时间排序，0–20 行。验证 20 行；本夹具没有视觉运行，最新结果字段为空 |
+| Q5 | 全部证据版本 | 版本状态、传感器/视觉事实数、显式链接数和链接类型；0–20 行。验证 0 行；初始夹具不含 AI 证据版本 |
+| Q6 | 全部已纠正事件 | 原记录与纠正记录的 ID、类型、版本和时间；每行一条纠正关系。验证 8 行纠正关系 |
+| Q7 | 全部动作队列 | 区域、设备动作、状态及批准/执行时间；按创建时间倒序，0–50 行。验证 0 行；初始夹具不含动作申请 |
+| Q8 | 存在质量标记的设备 | 各类缺测/异常数和可用率；每设备一行，排序按问题数降序。验证 5 行；土壤湿度设备缺测 72/4032 条，可用率 98.21% |
+| Q9 | 同一图像的成功视觉运行对 | 两次运行的模型、置信度和观察；每对一行，0–50 行。验证 0 行；初始夹具没有同图像的双次成功运行 |
+| Q10 | 全部会话和证据版本 | 仅返回无证据、含缺失证据或冲突证据的会话；按分区和会话排序。验证 0 行；初始夹具不含 AI 会话 |
+
+以上结果于 2026-12-21 在两个隔离数据库中交叉核对。一个库通过迁移和导入脚本从空库重建，另一个直接恢复提交的 dump，分别执行全部十条 SQL；Q2–Q4、Q7、Q9 的返回数受查询上限影响。添加 AI 会话、动作申请或新观测后，行数会相应变化。`scripts/verify_snapshot.py` 核对十条查询的结果行数以及 Q1、Q2、Q8 的代表值，记录输出列名。Q5、Q7、Q9、Q10 初始为零行，是因为还没有对应的会话、动作或模型运行。
+
+## 8. 事务、并发与动作状态机
+
+### 8.1 动作状态
+
+```text
+proposed -> validated -> approved -> simulated -> succeeded
+                    \-> rejected               \-> failed
+```
+
+页面的模拟执行止于 `simulated`，`succeeded` 和 `failed` 是状态机预留的后续状态。数据库触发器阻止非法跳转，例如未批准的申请不能直接进入模拟执行。`action_execution` 的触发器再次检查申请状态。
+
+### 8.2 人工批准
+
+批准接口在一个事务内完成：
+
+1. 锁定动作行；
+2. 校验角色和当前状态；
+3. 执行 `proposed -> validated -> approved`；
+4. 写入批准人和时间；
+5. 写入审计日志。
+
+重复批准返回幂等结果。观测员的请求在 API 层被拒绝，数据库层仍有独立约束。
+
+### 8.3 证据版本
+
+用户纠错时，旧证据状态更新为 `superseded`，同一会话生成新的 `audit_version`。普通追问会生成新版本，但不会把先前证据自动标记为已取代。`evidence_record.confidence` 表示规则化证据完整度，不是经统计校准的概率。旧证据仍可查询，不可被静默覆盖。
+
+### 8.4 并发处理
+
+- 唯一约束处理重复读数、重复图像和重复导入；
+- 动作申请使用 `FOR UPDATE` 锁定；
+- 重复批准和重复模拟返回已有结果；
+- 动作申请关联同分区的证据版本，数据库复合外键阻止跨分区引用；
+- 数据库状态触发器拒绝非法并发状态变化。
+
+## 9. 前后端分离架构与 Flask REST API
+
+浏览器加载 React/Vite 的构建产物。Nginx 保留 `/api/v1/` 路径，将请求代理给 Waitress 承载的 Flask 服务。Flask 校验 JWT 角色、筛选条件和业务状态，用 psycopg 发送参数化 SQL；PostgreSQL 执行查询，并以约束与事务保持数据一致。浏览器只接收 JSON 或授权的图片文件。图 2 中的初始化脚本属于离线维护路径，不经网页提交 SQL。
+
+![](../assets/architecture.png){width=100%}
+
+**图 2　原生部署的请求路径与维护边界。** 可选的本地模型未启动时，数据库演示可使用规则模式。
+
+API 统一位于 `/api/v1/`，使用 Flask/Flask-RESTful 实现 `[2]`，使用 JWT 区分观测员、管理员和业务服务账户。当前实现 18 个业务操作，外加公开健康检查 `/health`，共 19 个 HTTP 操作。业务操作包括：
+
+动作申请可携带 `evidence_id`；API 校验该证据存在且与申请分区一致，MCP 工具透传该标识。AI 工具在同一轮先创建动作申请、后保存证据时，接口会把动作申请关联到本轮新建的证据版本。已有会话复用时也会校验请求分区；数据库复合外键再次约束会话、证据和动作的分区一致性。传感器证据关联到实际保存的工具调用，图像、知识与农事链接写入前验证引用对象存在，其中分区化对象还校验分区归属。
+
+- 登录；
+- 温室列表；
+- 传感器摘要和窗口；
+- 图像与最新视觉结果；
+- 受鉴权的本地图像内容；
+- 决策会话证据；
+- 农事事件创建与纠错；
+- 操作申请、批准和模拟；
+- 导入报告；
+- 本地知识检索；
+- 视觉分析；
+- 决策服务问答；
+- 数据库、Ollama 和本地模型就绪状态。
+
+温室、图像、农事事件和动作请求列表均支持页码、页大小、确定性排序和至少两项业务筛选。排序字段相同时使用稳定主键作为最终 tie-breaker。所有业务 SQL 使用参数化查询。错误响应包含稳定 `code`、`message` 和 `details`。接口文档记录角色、响应示例和错误说明，并为四类列表声明分页及业务筛选参数，文件位于 `docs/api/openapi.yaml`。
+
+## 10. React 前端
+
+前端只有一个 React/Vite 应用 `[3]`，通过角色和路由提供两种入口，并统一使用 Forest Canopy 主题。中文使用仿宋，英文、数字和单位使用 Times New Roman：
+
+- 管理端：温室总览、传感器曲线、图像、操作审批、导入报告和证据账本；
+- 助手端：问题输入、PlantDoc 图像选择、回答、修正表单和工具轨迹。
+
+**查询示例。** 东棚北区 10 月 31 日至 11 月 1 日的空气湿度均值是 73.232%。总览统计 14 天，传感器页统计两天。两天包含 576 条五分钟采样，超过单次请求上限，因此按日请求两批，曲线与统计栏使用相同的起止时间。
+
+![](../assets/sensor-chart.png){width=86%}
+
+**图 3　东棚北区两天的传感器读数。** 最新值 79.35% 与窗口均值 73.232% 是两个不同的统计量。
+
+**组合筛选与详情。** 图像库把公共来源和标签子串 `yellow` 同时传给 API，筛选得到 5 张图片。打开任意一张可查看许可、来源链接和校验值。
+
+![](../assets/image-detail.png){width=86%}
+
+**图 4　公共图像详情。** 本地文件按权限读取，未运行视觉模型时不显示虚构的模型结果。
+
+**写入与权限。** 管理员创建一条风机申请，观测员对同一申请发起审批时收到 HTTP 403，记录仍待处理。管理员批准后才能模拟执行。独立查询确认只生成 1 条 `action_execution`，模式为 `simulation`。
+
+![](../assets/denied.png){width=86%}
+
+**图 5　观测员的审批请求被拒绝。** 前端显示错误，数据库未改变审批状态。
+
+**事件纠错。** 使用规则模式先登记浇水，随后修正为喷施叶面肥。v2 记录指向 v1，旧事件状态为 `superseded`。证据页可切换两个版本，核对当时使用的原始证据。
+
+![](../assets/evidence.png){width=86%}
+
+**图 6　同一会话中的两个证据版本。** 本组页面来自独立演示库，未将演示操作写入初始备份。
+
+## 11. 性能与执行计划
+
+### 11.1 环境与数据量
+
+- PostgreSQL 18.6；
+- 96,768 条传感器读数；
+- Windows 本机开发环境；
+- 查询使用 `EXPLAIN (ANALYZE, BUFFERS)`。下列耗时来自 11 月留存的执行计划，只用于说明访问路径，并非本次重新计时。
+
+### 11.2 传感器窗口聚合
+
+执行计划显示：
+
+- 设备索引先定位分区中的 6 个设备；
+- 传感器表使用 `(device_id, observed_at)` 复合唯一索引；
+- 扫描 3456 行候选数据；
+- 留存计划的执行时间约 4.325 ms；
+- 共享缓冲区命中 101 次。
+
+### 11.3 质量汇总
+
+质量汇总按设备统计有效、缺测、离线和冲突行：
+
+- 嵌套循环先定位 6 个设备；
+- Bitmap Index Scan 读取各设备 4032 行；
+- HashAggregate 输出 6 行指标摘要；
+- 留存计划的执行时间约 20.893 ms；
+- 共享缓冲区命中 557 次。
+
+### 11.4 解释
+
+本数据量下单次毫秒差异不能直接推导大规模扩展性能。证据表明复合索引可以减少时间窗口候选行，质量汇总仍需要扫描目标设备的完整时间范围，这是查询本身需要全量聚合的结果。完整计划见 `docs/eval/performance.md`。
+
+## 12. 权限、备份与恢复
+
+### 12.1 权限
+
+- 前端不保存数据库口令；
+- 浏览器与受限助手经 API 读写；后端及本地维护脚本可连接数据库；
+- 观测员不能批准操作；
+- 管理员接口在后端校验角色；
+- JWT 密钥及原生部署的数据库口令由环境变量提供；演示账号仅限隔离环境；
+- 原始导入文件只读，人工修改与外部来源分开登记。
+
+### 12.2 备份恢复
+
+本次提交的是未执行演示操作的 PostgreSQL 自定义格式备份 `database/tomato_trace.dump`，不是已有模型运行与会话的历史备份。2026-12-21 在隔离环境分别完成空库导入、重复导入和独立恢复。两条路径的核心对象数量如下：
+
+| 对象 | 空库重建 | 备份恢复 |
+|---|---:|---:|
+| 传感器读数 | 96,768 | 96,768 |
+| 图像 | 40 | 40 |
+| 知识片段 | 48 | 48 |
+| 农事事件（含 8 条纠错） | 40 | 40 |
+| 视觉运行、会话、证据版本 | 各 0 | 各 0 |
+| 工具调用、申请、模拟执行 | 各 0 | 各 0 |
+| 模式迁移 | 8 | 8 |
+
+提交备份的 SHA-256：
+
+```text
+6A5825D7156EC086C1E9BBFC456DC805EE704CA436C0F865A4E62D2EF761CEA5
+```
+
+重建库与恢复库的十条查询行数依次为 6、50、50、20、0、8、0、5、0、0。重复初始化后读数仍为 96,768 条，图像新增数为 0。记录见 `docs/eval/recovery.md` 与 `verified-snapshot.json`。
+
+## 13. 测试与实现结果
+
+| 测试层 | 结果 |
+|---|---|
+| Python 自动化 | 90 项通过；实时联调默认跳过，另行运行 |
+| live API 端到端 | 单独运行 1 项通过（真实 HTTP，规则模式） |
+| React 单元测试 | 9 通过 |
+| 前端生产构建 | 通过 |
+| 原生业务查询 | Q1-Q10 覆盖筛选、连接、聚合、版本比较和缺口判断 |
+| 执行计划 | 传感器窗口聚合约 4.3 ms；质量汇总约 20.9 ms |
+| 分页与筛选 | 页大小上限生效；每类列表至少两个业务筛选条件 |
+| 备份恢复 | 核心表行数与代表性查询结果一致 |
+
+关键边界测试包括：
+
+- 重复设备时间戳被拒；
+- 缺失值与 0 区分；
+- 未批准动作不能执行；
+- 纠错创建 v2，旧证据变为 `superseded`；
+- 重复导入幂等；
+- 图像哈希与来源可校验。
+- 两步动作写入失败时，第一步申请随事务回滚；
+- 重复批准返回幂等结果并保留初次批准的审计记录；
+- 图像内容接口区分未登录、未知图像和合法 JPEG；
+- 非法页大小、错误筛选值和不可批准状态被后端拒绝。
+
+## 14. 局限与讨论
+
+1. 传感器和动作是模拟数据，不能用于证明真实农艺效果；
+2. PlantDoc 图像与本项目温室分布不同，只作为来源可追溯的公共数据样例；
+3. 40 张图像不足以评估真实病害泛化能力，视觉字段只作为辅助证据；
+4. 当前只在单机 PostgreSQL 上验证，没有测试分布式部署、跨地域复制或更高并发；
+5. 知识片段是精炼教学资料，正式应用需要本地专家审核和持续版本治理；
+6. 模拟执行没有接入真实执行器，这是当前安全边界，不是数据库事务缺失；
+7. 决策服务属于系统的受限客户端，其不可用不会改变 PostgreSQL 中的权威业务事实。
+
+## 15. 个人贡献与复现
+
+本项目由本人独立完成。主要贡献包括：
+
+- 需求收敛、数据边界与数据库模型；
+- 固定夹具、PlantDoc 子集和知识库整理；
+- PostgreSQL 迁移、触发器、索引和查询；
+- Flask API、JWT 权限和操作状态机；
+- React 管理端与助手端；
+- 本地 RAG、MCP 工具和 Agent 证据校验；
+- 测试、执行计划、备份恢复、报告和演示材料。
+
+生成式 AI 用于辅助梳理需求、检查代码、生成测试草稿和校订图文。项目结果以可复核的 SQL、自动化测试、浏览器操作及独立恢复数据为依据。人工复核时，可按第 7 章与附录 E 比对分区、单位、时间边界及权限结果，不把模型回答作为验证结果。
+
+## 16. 源码版本与交付文件
+
+源码版本为 `v1.2.0-bio3514`。提交包中的 `tomato-trace-source.zip` 包含前端、后端、数据库定义、导入材料与自动化测试。固定 Git 提交号及源码归档摘要见根目录 `RELEASE.json`，逐文件校验值见 `SHA256SUMS.csv`。
+
+- `report/` 收录报告 QMD、PDF；图片放在同级 `assets/`。
+- `slides/` 收录可编辑幻灯片、PDF 与逐页讲稿。
+- `database/` 收录初始备份；`docs/` 收录 ER 图、架构、数据字典、接口与验证记录。
+- `TomatoTrace-DB-demo.mp4` 为本机实测操作的截图回放及结果说明，时长 2 分 16 秒。
+
+\newpage
+
+## 附录 A：核心数据字典
+
+| 表 | 字段 | 类型与约束 | 业务含义 |
+|---|---|---|---|
+| greenhouse | id | TEXT PK | 温室稳定 ID |
+| greenhouse | greenhouse_code | TEXT UNIQUE | 短代码 |
+| zone | greenhouse_id | TEXT FK | 所属温室 |
+| zone | crop_stage | CHECK | 苗期、开花期或结果期 |
+| device | zone_id | TEXT FK | 所属分区 |
+| device | metric | CHECK | 六类环境指标 |
+| device | unit | TEXT | 原始单位 |
+| sensor_reading | observed_at | TIMESTAMPTZ | 测量时刻 |
+| sensor_reading | value | NUMERIC，可空 | 原始数值 |
+| sensor_reading | quality_flag | CHECK | 有效、缺测、离线、异常或冲突 |
+| sensor_reading | source_type | CHECK | public、mock 或 derived |
+| image_record | external_id | TEXT UNIQUE | 公共图像稳定编号 |
+| image_record | sha256 | CHAR(64) UNIQUE | 去重与完整性 |
+| image_record | storage_path | TEXT | 受控本地路径 |
+| image_record | source_url | TEXT | 公开来源 |
+| vision_run | model_id | TEXT FK | 视觉模型版本 |
+| vision_run | confidence | NUMERIC(5,4) | 0 至 1 置信度 |
+| vision_run | status | CHECK | queued、running、succeeded 或 failed |
+| agronomic_event | version | INTEGER | 事件版本 |
+| agronomic_event | corrects_event_id | TEXT FK | 指向原始事件 |
+| evidence_record | audit_version | INTEGER | 会话内证据版本 |
+| evidence_record | status | CHECK | 充分、不足、冲突、阻断或已取代 |
+| action_request | status | 状态域 | 操作申请状态 |
+| action_execution | mode | CHECK | 首版固定为 simulation |
+| import_batch | file_sha256 | CHAR(64) | 快照身份 |
+| import_batch | counts | JSONB | 成功、重复和拒绝统计 |
+
+\newpage
+
+## 附录 B：REST API 清单
+
+| 方法 | 路径 | 权限 | 主要职责 |
+|---|---|---|---|
+| POST | `/auth/login` | 公开 | 生成 JWT |
+| GET | `/greenhouses` | 只读以上 | 温室与分区数 |
+| GET | `/zones/{id}/sensor-summary` | 只读以上 | 指标统计 |
+| GET | `/zones/{id}/sensor-series` | 只读以上 | 时间窗口读数 |
+| GET | `/images` | 只读以上 | 图像和最新视觉结果 |
+| GET | `/images/{id}/content` | 只读以上 | 受鉴权的本地图像文件 |
+| GET | `/sessions/{id}/evidence` | 只读以上 | 证据版本历史 |
+| GET | `/agronomic-events` | 只读以上 | 农事事件列表 |
+| POST | `/agronomic-events` | 管理员或服务 | 创建或纠错事件 |
+| GET | `/action-requests` | 只读以上 | 操作队列 |
+| POST | `/action-requests` | 管理员或服务 | 创建模拟申请 |
+| POST | `/action-requests/{id}/approve` | 管理员 | 批准或拒绝 |
+| POST | `/action-requests/{id}/simulate` | 管理员 | 模拟执行 |
+| GET | `/imports/{id}` | 管理员 | 导入批次报告 |
+| POST | `/knowledge/search` | 只读以上 | RAG 检索 |
+| POST | `/vision/analyze` | 只读以上 | 本地视觉分析 |
+| POST | `/assistant/ask` | 只读以上 | Agent 证据闭环 |
+| GET | `/system/readiness` | 只读以上 | 数据库、Ollama 和本地模型状态 |
+| GET | `/health` | 公开 | API 与数据库健康检查 |
+
+温室、图像、农事事件和动作列表均采用 `items/page/page_size/total/pages` 分页响应，并带稳定排序与两项以上筛选。正式页面不依赖数据库内部表名，前后端通过稳定 JSON 字段协作。
+
+\newpage
+
+## 附录 C：查询语义检查
+
+### C.1 传感器摘要
+
+每个分区和指标返回一行，有效读数使用 `FILTER` 计算。平均值不包含缺测、离线和冲突行。摘要 API 额外返回最新观测时刻。
+
+### C.2 时间序列
+
+输入必须包含指标、开始时间和结束时间。结束时间必须晚于开始时间。返回上限为 500 行，避免单个请求无界增长。
+
+### C.3 缺测与冲突
+
+质量汇总视图输出各质量标记计数；Q8 由计数计算可用率。可用率分母为总采样行数，分子排除缺测和离线条目。异常和冲突保留在业务查询中，不自动平滑。
+
+### C.4 图像和视觉差异
+
+同一图像可以有多次视觉运行。`v_latest_vision_run` 使用 `DISTINCT ON` 返回最新版本。差异查询只比较两个成功运行，不覆盖历史结果。
+
+### C.5 证据缺口
+
+CTE 找出没有证据记录、存在缺失证据或存在冲突证据的会话。其中无证据分支使用左连接反查，另两个分支检查 JSONB 数组长度，前端不通过读取全库后过滤。
+
+## 附录 D：约束与失败案例
+
+| 场景 | 预期行为 | 验证方式 |
+|---|---|---|
+| 同一设备同一时刻重复写入 | 唯一约束拒绝 | pytest |
+| `valid` 读数使用 NULL | CHECK 拒绝 | pytest |
+| 缺失值写成 0 | 业务语义错误，不允许导入 | 生成器测试 |
+| 图像哈希重复 | 唯一约束拒绝或冲突更新 | 导入测试 |
+| 未批准动作插入执行记录 | 触发器拒绝 | pytest |
+| 纠错分区与原事件不同 | 触发器拒绝 | 数据库设计 |
+| 纠错版本不连续 | 触发器拒绝 | 数据库设计 |
+| 批准前直接模拟 | API 返回 409 | API 测试 |
+| 观测员调用批准接口 | API 返回 403 | API 测试 |
+| 旧证据被纠错替换 | 状态改为 superseded | live E2E |
+
+\newpage
+
+## 附录 E：重建与操作手册
+
+### E.1 Windows 下的原生部署
+
+解压 `tomato-trace-source.zip` 后，在包含 `scripts` 的源码根目录打开 PowerShell 7。使用 Python 3.13、Node.js 22、PostgreSQL 18 和 Nginx，命令行工具需在 PATH 中。默认使用独立的本机课程集群，无需 Git。先在窗口一执行：
+
+```powershell
+python -m pip install -r backend/requirements.txt
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+$env:PGPASSWORD = Read-Host 'Local database password' -MaskInput
+$env:JWT_SECRET = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+& ./scripts/postgres_dev.ps1 -Action Start
+$env:API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+python scripts/init_db.py
+python scripts/verify_snapshot.py
+python -m waitress --listen=127.0.0.1:8000 --threads=8 backend.wsgi:app
+```
+
+首次初始化后要沿用相同数据库口令。`verify_snapshot.py` 只检查尚未写入演示记录的初始库。在窗口二启动 Nginx 并检查返回的两个字段均为 `ok`：
+
+```powershell
+& ./scripts/start_nginx.ps1 -Action Test
+& ./scripts/start_nginx.ps1 -Action Start
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
+```
+
+### E.2 现场操作与核验
+
+浏览器打开 `http://127.0.0.1:8080`，使用登录页标注的演示账号。先按图 3–4 筛选与查看详情，再创建申请，切换观测员检查拒绝响应，最后由管理员批准并模拟执行。选择不附图即可用规则模式演示农事纠错。模型权重不属于交付文件。测试使用了单独端口以避开原服务，具体环境见验证记录。
+
+### E.3 测试与退出
+
+测试库必须与演示库隔离。普通测试命令为 `python -m pytest -q tests` 和 `npm.cmd --prefix frontend test -- --run`。实时联调会写入演示数据，仅在隔离服务上启用。备份、恢复、故障排查及完整命令见 README。容器配置已解析通过，未作容器启动验收。
+
+退出时，在第二个窗口执行 `& ./scripts/start_nginx.ps1 -Action Stop`。在第一个窗口按 Ctrl+C 停止 Waitress，再运行 `& ./scripts/postgres_dev.ps1 -Action Stop`。不要删除数据库目录。
+
+\newpage
+
+## 附录 F：SQL 与事务实现摘录
+
+### F.1 传感器幂等写入
+
+```sql
+INSERT INTO sensor_reading (
+    device_id, observed_at, value, quality_flag, source_type
+)
+SELECT
+    device_id,
+    observed_at::timestamptz,
+    NULLIF(value, '')::numeric,
+    quality_flag,
+    source_type
+FROM staging_sensor_reading
+ON CONFLICT (device_id, observed_at) DO NOTHING;
+```
+
+### F.2 农事纠错版本触发器
+
+```sql
+SELECT zone_id, version
+  INTO original_zone, original_version
+  FROM agronomic_event
+ WHERE id = NEW.corrects_event_id
+ FOR UPDATE;
+
+IF NEW.zone_id <> original_zone THEN
+    RAISE EXCEPTION 'Correction must stay in the original zone'
+        USING ERRCODE = '23514';
+END IF;
+
+UPDATE agronomic_event
+   SET status = 'superseded'
+ WHERE id = NEW.corrects_event_id;
+```
+
+### F.3 动作审批事务
+
+批准接口在同一事务中完成状态校验、`proposed -> validated -> approved`、批准人记录和审计日志。模拟接口再次锁定动作，验证已批准状态后写入 `action_execution`。
+
+### F.4 证据版本事务
+
+纠错会话先计算 `MAX(audit_version) + 1`，将旧证据状态更新为 `superseded`，再插入新证据和关联表记录。任何一步失败都会回滚该证据版本事务。
+
+### F.5 数据质量原则
+
+- 外部快照和人工修改分开；
+- 原始值、派生值和模拟值分开；
+- 失败批次不保留半完成业务行；
+- 大图像只存受控路径与哈希；
+- 已提交运行和已使用知识版本不静默改写。
+
+## 参考资料
+
+1. PostgreSQL Global Development Group. PostgreSQL 18 Documentation: Constraints, Transactions and Indexes. https://www.postgresql.org/docs/18/
+2. Flask-RESTful Documentation. https://flask-restful.readthedocs.io/
+3. React Documentation. https://react.dev/
+4. Nginx Reverse Proxy Documentation. https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+5. Kayal, P. PlantDoc Dataset, CC BY 4.0. https://github.com/pratikkayal/PlantDoc-Dataset
+6. UC IPM Tomato Pest Management Guidelines. https://ipm.ucanr.edu/agriculture/tomato/
+7. Penn State Extension Tomato Production Resources. https://extension.psu.edu/tomatoes
+
+原项目资料查阅日期为 2026-11-03。数据文件逐项来源、许可和校验值见随附源码的 PlantDoc 清单。

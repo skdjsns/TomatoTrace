@@ -1,0 +1,100 @@
+erDiagram
+    GREENHOUSE ||--o{ ZONE : contains
+    ZONE ||--o{ DEVICE : has
+    ZONE ||--o{ CAMERA : has
+    DEVICE ||--o{ SENSOR_READING : records
+    CAMERA |o--o{ IMAGE_RECORD : captures
+    IMAGE_RECORD ||--o{ VISION_RUN : analyzed_by
+    VISION_MODEL ||--o{ VISION_RUN : executes
+    ZONE ||--o{ AGRONOMIC_EVENT : experiences
+    AGRONOMIC_EVENT |o--o| AGRONOMIC_EVENT : corrects
+    KNOWLEDGE_DOCUMENT ||--o{ KNOWLEDGE_CHUNK : contains
+    ZONE ||--o{ AI_SESSION : discusses
+    AI_SESSION ||--o{ AI_TURN : contains
+    AI_TURN ||--o{ TOOL_CALL : invokes
+    AI_SESSION ||--o{ EVIDENCE_RECORD : produces
+    EVIDENCE_RECORD ||--o{ EVIDENCE_LINK : links
+    ZONE ||--o{ ACTION_REQUEST : proposes
+    EVIDENCE_RECORD |o--o{ ACTION_REQUEST : supports
+    ACTION_REQUEST ||--o| ACTION_EXECUTION : simulates
+    APP_USER |o--o{ AI_SESSION : owns
+    APP_USER ||--o{ ACTION_REQUEST : requests
+    APP_USER |o--o{ ACTION_REQUEST : approves
+    ZONE ||--o{ ALERT : triggers
+    APP_USER |o--o{ AUDIT_LOG : acts
+    APP_USER |o--o{ IMPORT_BATCH : imports
+    TOOL_CALL |o--o{ EVIDENCE_LINK : traces
+    ZONE ||--o{ EVIDENCE_RECORD : scopes
+    APP_USER |o--o{ AGRONOMIC_EVENT : writes
+
+    GREENHOUSE {
+        text id PK
+        text greenhouse_code UK
+        text source_type
+    }
+    ZONE {
+        text id PK
+        text greenhouse_id FK
+        text zone_code
+        text crop_stage
+    }
+    DEVICE {
+        text id PK
+        text zone_id FK
+        text device_code
+        text metric
+        text unit
+    }
+    SENSOR_READING {
+        bigint id PK
+        text device_id FK
+        timestamptz observed_at
+        numeric value
+        text quality_flag
+    }
+    IMAGE_RECORD {
+        uuid id PK
+        text camera_id FK
+        text external_id UK
+        char sha256 UK
+        text source_url
+    }
+    VISION_RUN {
+        uuid id PK
+        uuid image_id FK
+        text model_id FK
+        numeric confidence
+        jsonb observation
+    }
+    AGRONOMIC_EVENT {
+        text id PK
+        text zone_id FK
+        integer version
+        text corrects_event_id FK
+        text status
+    }
+    EVIDENCE_RECORD {
+        uuid id PK
+        uuid session_id FK
+        integer audit_version
+        text status
+        jsonb sensor_facts
+        jsonb missing_evidence
+    }
+    ACTION_REQUEST {
+        uuid id PK
+        text status
+        uuid evidence_id FK
+        integer duration_minutes
+        uuid approved_by FK
+    }
+    ALERT {
+        uuid id PK
+        text zone_id FK
+        text severity
+        text status
+    }
+    SCHEMA_MIGRATIONS {
+        text version PK
+        timestamptz applied_at
+    }

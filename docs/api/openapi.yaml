@@ -1,0 +1,1013 @@
+openapi: 3.1.0
+info:
+  title: TomatoTrace API
+  version: 1.2.0
+  description: Shared API for the greenhouse management UI and restricted AI tools.
+servers:
+- url: /api/v1
+- url: http://127.0.0.1:8000/api/v1
+security:
+- bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ZoneId:
+      name: zone_id
+      in: path
+      required: true
+      schema:
+        type: string
+    ActionId:
+      name: action_id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details: {}
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    ActionRequest:
+      type: object
+      required:
+      - zone_id
+      - device_type
+      - action
+      - duration_minutes
+      properties:
+        zone_id:
+          type: string
+        evidence_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Evidence version supporting the proposal; must belong to zone_id.
+        device_type:
+          type: string
+          enum:
+          - fan
+          - vent
+          - shade
+          - dehumidifier
+        action:
+          type: string
+          enum:
+          - true
+          - false
+          - open
+          - close
+        target:
+          type:
+          - number
+          - 'null'
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 120
+    FarmEventCorrection:
+      type: object
+      required:
+      - zone_id
+      - raw_text
+      - event_type
+      properties:
+        zone_id:
+          type: string
+        raw_text:
+          type: string
+        event_type:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        corrects_event_id:
+          type:
+          - string
+          - 'null'
+    Readiness:
+      type: object
+      required:
+      - status
+      - database
+      - ollama
+      - text_model
+      - vision_model
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - degraded
+        database:
+          type: boolean
+        ollama:
+          type: boolean
+        text_model:
+          type: boolean
+        vision_model:
+          type: boolean
+        models:
+          type: object
+          properties:
+            text:
+              type: string
+            vision:
+              type: string
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Obtain a role-bound JWT
+      x-required-roles: []
+      x-response-schema: TokenResponse
+      x-response-example:
+        access_token: <jwt>
+        token_type: bearer
+        user:
+          username: admin
+          role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /greenhouses:
+    get:
+      summary: List greenhouses and zone counts
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: PaginatedGreenhouseList
+      x-response-example:
+        items:
+        - id: greenhouse-east
+          greenhouse_code: GH-E
+          name: 东棚
+          zone_count: 2
+        page: 1
+        page_size: 20
+        total: 2
+        pages: 1
+      responses:
+        '200':
+          description: Greenhouse list
+          content:
+            application/json:
+              example:
+                items:
+                - id: greenhouse-east
+                  greenhouse_code: GH-E
+                  name: 东棚
+                  zone_count: 2
+                page: 1
+                page_size: 20
+                total: 2
+                pages: 1
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                - pages
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+                  pages:
+                    type: integer
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 角色无权访问
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 页码或页大小不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+        description: 从 1 开始的页号
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+          maximum: 100
+        description: 每页记录数，最多 100 条
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+        description: 按温室名称或编码检索
+      - in: query
+        name: source_type
+        required: false
+        schema:
+          type: string
+        description: 数据来源
+  /zones/{zone_id}/sensor-summary:
+    get:
+      summary: Summarize current sensor quality and values
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: SensorSummaryList
+      x-response-example:
+        zone_id: zone-east-north
+        items:
+        - metric: air_humidity
+          unit: '%'
+          total_count: 4032
+          valid_count: 4032
+          missing_count: 0
+          offline_count: 0
+          outlier_count: 0
+          conflict_count: 0
+          mean: 74.221
+          min: 59.46
+          max: 80.78
+          latest_observed_at: '2026-11-01T23:55:00+08:00'
+      parameters:
+      - $ref: '#/components/parameters/ZoneId'
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: One row per metric
+  /zones/{zone_id}/sensor-series:
+    get:
+      summary: Query a bounded sensor time series
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: SensorSeries
+      x-response-example:
+        zone_id: zone-east-north
+        metric: air_humidity
+        limit: 500
+        total: 864
+        truncated: true
+        items:
+        - observed_at: '2026-11-01T12:00:00+08:00'
+          value: 74.2
+          unit: '%'
+          quality_flag: valid
+      parameters:
+      - $ref: '#/components/parameters/ZoneId'
+      - name: metric
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - air_temperature
+          - air_humidity
+          - soil_moisture
+          - soil_ph
+          - co2
+          - light
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 200
+      responses:
+        '200':
+          description: Sensor observations; missing values are null with a non-valid quality flag
+        '422':
+          description: Invalid metric or time window
+  /images:
+    get:
+      summary: List image metadata and latest vision result
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: PaginatedImageList
+      x-response-example:
+        items:
+        - external_id: plantdoc-033
+          original_label: Tomato leaf yellow virus
+          confidence: null
+        page: 1
+        page_size: 20
+        total: 40
+        pages: 2
+      responses:
+        '200':
+          description: Image list
+          content:
+            application/json:
+              example:
+                items:
+                - external_id: plantdoc-033
+                  original_label: Tomato leaf yellow virus
+                  confidence: null
+                page: 1
+                page_size: 20
+                total: 40
+                pages: 2
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                - pages
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+                  pages:
+                    type: integer
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 角色无权访问
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 页码或页大小不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+        description: 从 1 开始的页号
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+          maximum: 100
+        description: 每页记录数，最多 100 条
+      - in: query
+        name: label
+        required: false
+        schema:
+          type: string
+        description: 标签子串，忽略大小写
+      - in: query
+        name: source_type
+        required: false
+        schema:
+          type: string
+        description: 数据来源
+      - in: query
+        name: vision_status
+        required: false
+        schema:
+          type: string
+        description: 最新视觉运行状态
+  /sessions/{session_id}/evidence:
+    get:
+      summary: Retrieve every evidence version for an AI session
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: EvidenceVersionList
+      x-response-example:
+        items:
+        - audit_version: 2
+          status: sufficient
+          missing_evidence: []
+          evidence_links: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Evidence versions
+        '404':
+          description: Session evidence not found
+  /agronomic-events:
+    get:
+      summary: List recent farm events and corrections
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: PaginatedEventList
+      x-response-example:
+        items:
+        - id: event-001
+          zone_id: zone-east-north
+          event_type: irrigation
+          status: superseded
+        page: 1
+        page_size: 20
+        total: 40
+        pages: 2
+      responses:
+        '200':
+          description: Event list
+          content:
+            application/json:
+              example:
+                items:
+                - id: event-001
+                  zone_id: zone-east-north
+                  event_type: irrigation
+                  status: superseded
+                page: 1
+                page_size: 20
+                total: 40
+                pages: 2
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                - pages
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+                  pages:
+                    type: integer
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 角色无权访问
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 页码或页大小不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+        description: 从 1 开始的页号
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+          maximum: 100
+        description: 每页记录数，最多 100 条
+      - in: query
+        name: zone_id
+        required: false
+        schema:
+          type: string
+        description: 分区 ID
+      - in: query
+        name: event_type
+        required: false
+        schema:
+          type: string
+        description: 农事类型
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+        description: 业务状态
+    post:
+      summary: Create or correct a structured farm event
+      x-required-roles:
+      - admin
+      - service
+      x-response-schema: FarmEvent
+      x-response-example:
+        id: event-new
+        zone_id: zone-east-north
+        event_type: foliar_fertilizer
+        version: 2
+        status: active
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FarmEventCorrection'
+      responses:
+        '201':
+          description: Event created
+        '403':
+          description: Role is not allowed to write
+        '422':
+          description: Invalid event or correction context
+  /action-requests:
+    get:
+      summary: List recent action requests
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: PaginatedActionList
+      x-response-example:
+        items: []
+        page: 1
+        page_size: 20
+        total: 0
+        pages: 0
+      responses:
+        '200':
+          description: Action queue
+          content:
+            application/json:
+              example:
+                items: []
+                page: 1
+                page_size: 20
+                total: 0
+                pages: 0
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                - pages
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+                  pages:
+                    type: integer
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 角色无权访问
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 页码或页大小不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+        description: 从 1 开始的页号
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+          maximum: 100
+        description: 每页记录数，最多 100 条
+      - in: query
+        name: zone_id
+        required: false
+        schema:
+          type: string
+        description: 分区 ID
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+        description: 业务状态
+    post:
+      summary: Propose a simulated environment action
+      x-required-roles:
+      - admin
+      - service
+      x-response-schema: ActionRequest
+      x-response-example:
+        id: action-new
+        zone_id: zone-east-north
+        evidence_id: 00000000-0000-0000-0000-000000000001
+        device_type: fan
+        action: 'on'
+        status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '201':
+          description: Proposal created
+        '422':
+          description: Invalid action parameters
+  /action-requests/{action_id}/approve:
+    post:
+      summary: Approve or reject a proposal as an administrator
+      x-required-roles:
+      - admin
+      x-response-schema: ActionRequest
+      x-response-example:
+        id: action-new
+        status: approved
+      parameters:
+      - $ref: '#/components/parameters/ActionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - decision
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approved
+                  - rejected
+      responses:
+        '200':
+          description: Updated action
+        '403':
+          description: Observer cannot decide actions
+        '409':
+          description: Action is no longer decidable
+  /action-requests/{action_id}/simulate:
+    post:
+      summary: Simulate an approved action
+      x-required-roles:
+      - admin
+      x-response-schema: ActionExecution
+      x-response-example:
+        request_id: action-new
+        mode: simulation
+        accepted: true
+      parameters:
+      - $ref: '#/components/parameters/ActionId'
+      responses:
+        '200':
+          description: Simulation result; no real device is controlled
+        '409':
+          description: Action is not approved or was already executed
+  /imports/{batch_id}:
+    get:
+      summary: Retrieve an import batch report as an administrator
+      x-required-roles:
+      - admin
+      x-response-schema: ImportBatch
+      x-response-example:
+        id: import-001
+        status: completed
+        inserted_rows: 96768
+      parameters:
+      - name: batch_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Import counts and provenance
+        '403':
+          description: Administrator role required
+  /knowledge/search:
+    post:
+      summary: Search local traceable tomato-management knowledge
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: KnowledgeSearchResult
+      x-response-example:
+        items:
+        - doc_id: ventilation
+          section: 花期通风
+          score: 0.91
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - query
+              properties:
+                query:
+                  type: string
+                crop_stage:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  default: 4
+      responses:
+        '200':
+          description: Ranked chunks with document, section, source, and score
+  /vision/analyze:
+    post:
+      summary: Analyze a local PlantDoc image with the offline vision model
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: VisionAnalysis
+      x-response-example:
+        model_id: qwen2.5vl-3b
+        observation:
+        - 叶片出现黄化
+        confidence: 0.7
+        limitations:
+        - 仅作辅助观察，不进行病害确诊
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - image_id
+              - zone_id
+              properties:
+                image_id:
+                  type: string
+                zone_id:
+                  type: string
+      responses:
+        '200':
+          description: Observation, confidence, quality, and limitations
+        '503':
+          description: Local vision model unavailable
+  /assistant/ask:
+    post:
+      summary: Run the evidence-oriented greenhouse agent
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: AssistantResult
+      x-response-example:
+        session_id: 00000000-0000-0000-0000-000000000001
+        answer: 当前空气湿度均值：74.2%。建议继续巡检。
+        evidence:
+          status: sufficient
+          audit_version: 1
+        degraded_tools: []
+        tool_trace:
+        - tool_name: get_sensor_series
+          status: succeeded
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question
+              - zone_id
+              properties:
+                question:
+                  type: string
+                zone_id:
+                  type: string
+                image_id:
+                  type:
+                  - string
+                  - 'null'
+                corrects_event_id:
+                  type:
+                  - string
+                  - 'null'
+                use_model:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Answer, evidence ledger version, and tool trace
+        '503':
+          description: Agent execution unavailable
+  /images/{image_id}/content:
+    get:
+      summary: Return an authenticated local image file
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: ImageBinary
+      x-response-example:
+        content_type: image/jpeg
+        length: 182734
+      parameters:
+      - name: image_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Image bytes
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Authentication required
+        '404':
+          description: Image or file not found
+  /system/readiness:
+    get:
+      summary: Report database, Ollama, and local model readiness
+      x-required-roles:
+      - observer
+      - admin
+      - service
+      x-response-schema: Readiness
+      x-response-example:
+        status: ready
+        database: true
+        ollama: true
+        text_model: true
+        vision_model: true
+      responses:
+        '200':
+          description: Readiness state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /health:
+    get:
+      security: []
+      summary: Check API and database health
+      x-required-roles: []
+      x-response-schema: Health
+      x-response-example:
+        status: ok
+        database: ok
+      responses:
+        '200':
+          description: API and database are reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - database
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  database:
+                    type: string
+                    const: ok
