@@ -2,6 +2,12 @@
 
 版本 `v1.3.0-bio3514` · 2026-12-21 · 鲁茸农布。前端 React/Vite，后端 Flask-RESTful，存储 PostgreSQL 18。首次运行请解压提交包中的 `tomato-trace-source.zip`，从含 `frontend`、`backend` 和 `scripts` 的**源码根目录**打开 PowerShell 7。提交包根目录的 `RELEASE.json` 和 `SHA256SUMS.csv` 分别标记源码提交与附件摘要。
 
+## 答辩资料 V2（2026-12-26）
+
+[可编辑主稿](docs/slides/db/bio3514-database-slides.pptx) · [图片放映版](docs/slides/db/bio3514-database-slides-projection.pptx) · [PDF](docs/slides/db/bio3514-database-slides.pdf) · [8 分钟讲稿与 2 分钟演示步骤](docs/slides/db/bio3514-database-notes.md)
+
+两份 PPTX 均为 14 页，带逐页备注。主稿使用 Noto Sans SC，教室电脑若缺少字体，直接打开图片放映版。第 13 页的 `eda5515` 是经过测试的程序版本。交付修订 `v1.3.0-bio3514+slides.2` 只更新答辩资料和说明，未改变应用和数据库。完整源码归档对应的提交号见提交包根目录的 `RELEASE.json`。
+
 ## Windows 演示入口（推荐）
 
 在源码根目录操作。前置条件：Windows、PowerShell 7、Python 3.13、PostgreSQL 18、Node.js 22（含 npm）和 Nginx。配置 PATH；脚本也能识别常见的 Python 3.13、PostgreSQL 18 和 WinGet Nginx 安装目录。首次先为 Python 3.13 安装依赖：`py -3.13 -m pip install -r backend/requirements.txt`。如果没有 py 启动器，请用目标解释器完整路径替代 `py -3.13`。
